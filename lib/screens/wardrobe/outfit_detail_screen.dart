@@ -9,6 +9,7 @@ import '../../widgets/buttons.dart';
 import '../../widgets/chips.dart';
 import '../../widgets/clothing_art.dart';
 import '../../widgets/headers.dart';
+import '../../widgets/item_image.dart';
 
 /// Detail outfit. arguments: {'outfitId': String, 'date': DateTime?}.
 /// Kalau dibuka dari kalender (ada date), tombol "Remove from day" muncul.
@@ -43,16 +44,34 @@ class OutfitDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final args = ModalRoute.of(context)!.settings.arguments as Map;
-    final id = args['outfitId'] as String;
-    final date = args['date'] as DateTime?;
+    final args = ModalRoute.of(context)?.settings.arguments;
+    final id = args is Map ? args['outfitId'] as String? : null;
+    final date = args is Map ? args['date'] as DateTime? : null;
 
     return ListenableBuilder(
       listenable: AppState.instance,
       builder: (context, _) {
         final state = AppState.instance;
-        final o = state.outfitOrNull(id);
-        if (o == null) return const Scaffold();
+        final o = id == null ? null : state.outfitOrNull(id);
+        if (o == null) {
+          return Scaffold(
+            body: SafeArea(
+              child: Column(
+                children: [
+                  const BackHeader(title: 'Outfit Detail'),
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        'Outfit not found.',
+                        style: AppText.body(14, color: AppColors.textSecondary),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
         final items = state.itemsOf(o);
         final dayOutfits = date == null ? <Outfit>[] : state.outfitsOn(date);
         final index = dayOutfits.indexOf(o);
@@ -70,7 +89,11 @@ class OutfitDetailScreen extends StatelessWidget {
                         height: 250,
                         child: PaperCard(
                           radius: 24,
-                          child: OutfitArt(items: items, height: 230),
+                          child: OutfitArt(
+                            items: items,
+                            height: 230,
+                            animated: true,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 18),
@@ -121,14 +144,13 @@ class OutfitDetailScreen extends StatelessWidget {
                                   width: 40,
                                   height: 40,
                                   decoration: BoxDecoration(
-                                    color: AppColors.paper,
+                                    color: adaptiveCardColor(it.color),
                                     borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(
+                                      color: AppColors.borderSubtle,
+                                    ),
                                   ),
-                                  child: ClothingArt(
-                                    category: it.category,
-                                    color: it.color,
-                                    size: 32,
-                                  ),
+                                  child: ItemImage(item: it, size: 32),
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
@@ -137,7 +159,7 @@ class OutfitDetailScreen extends StatelessWidget {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        it.category.label,
+                                        it.displayName,
                                         style: AppText.body(
                                           14,
                                           weight: FontWeight.w600,

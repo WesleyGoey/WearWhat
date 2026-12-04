@@ -19,6 +19,9 @@ create table if not exists public.clothing_items (
   id uuid primary key,
   user_id uuid not null default auth.uid() references auth.users on delete cascade,
   category text not null,
+  subtype text,
+  pattern text not null default 'solid',
+  style_tags text[] not null default '{}',
   color bigint not null,
   seasons text[] not null default '{}',
   worn int not null default 0,
@@ -27,6 +30,11 @@ create table if not exists public.clothing_items (
   photo_path text,
   created_at timestamptz not null default now()
 );
+
+-- Migrasi aman untuk tabel clothing_items yang sudah ada sebelumnya.
+alter table public.clothing_items add column if not exists subtype text;
+alter table public.clothing_items add column if not exists pattern text not null default 'solid';
+alter table public.clothing_items add column if not exists style_tags text[] not null default '{}';
 
 
 -- 3. Outfit. Kolom items berisi {"top": "<id baju>", "bottom": "<id baju>", ...}.

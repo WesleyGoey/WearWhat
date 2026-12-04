@@ -14,6 +14,91 @@ enum ClothingCategory {
 }
 
 
+enum ClothingSubtype {
+  // Atasan (Top)
+  tshirt('T-Shirt', ClothingCategory.top),
+  shirt('Shirt', ClothingCategory.top),
+  polo('Polo', ClothingCategory.top),
+  hoodie('Hoodie', ClothingCategory.top),
+  sweater('Sweater', ClothingCategory.top),
+  tankTop('Tank Top', ClothingCategory.top),
+  blouse('Blouse', ClothingCategory.top),
+  // Bawahan (Bottom)
+  jeans('Jeans', ClothingCategory.bottom),
+  trousers('Trousers', ClothingCategory.bottom),
+  shorts('Shorts', ClothingCategory.bottom),
+  skirt('Skirt', ClothingCategory.bottom),
+  // Luaran (Outer)
+  jacket('Jacket', ClothingCategory.outer),
+  blazer('Blazer', ClothingCategory.outer),
+  cardigan('Cardigan', ClothingCategory.outer),
+  coat('Coat', ClothingCategory.outer),
+  // Sepatu (Shoes)
+  sneakers('Sneakers', ClothingCategory.shoes),
+  loafers('Loafers', ClothingCategory.shoes),
+  boots('Boots', ClothingCategory.shoes),
+  sandals('Sandals', ClothingCategory.shoes),
+  // Topi (Hat)
+  cap('Cap', ClothingCategory.hat),
+  beanie('Beanie', ClothingCategory.hat),
+  bucketHat('Bucket Hat', ClothingCategory.hat);
+
+
+  const ClothingSubtype(this.label, this.category);
+  final String label;
+  final ClothingCategory category;
+
+
+  static List<ClothingSubtype> forCategory(ClothingCategory c) => [
+    for (final s in values)
+      if (s.category == c) s,
+  ];
+
+
+  static ClothingSubtype defaultFor(ClothingCategory c) => switch (c) {
+    ClothingCategory.top => tshirt,
+    ClothingCategory.bottom => trousers,
+    ClothingCategory.outer => jacket,
+    ClothingCategory.shoes => sneakers,
+    ClothingCategory.hat => cap,
+  };
+
+
+  /// Cocokkan nama subtype secara fleksibel (camelCase, snake_case, kebab-case, spasi).
+  static ClothingSubtype? tryParse(String? raw) {
+    if (raw == null) return null;
+    final normalized = raw.trim().toLowerCase().replaceAll(RegExp(r'[-_\s]+'), '');
+    if (normalized.isEmpty) return null;
+    for (final s in values) {
+      if (s.name.toLowerCase() == normalized) return s;
+    }
+    return null;
+  }
+}
+
+
+enum ClothingPattern {
+  solid('Solid'),
+  striped('Striped'),
+  plaid('Plaid'),
+  graphic('Graphic');
+
+
+  const ClothingPattern(this.label);
+  final String label;
+
+
+  static ClothingPattern tryParse(String? raw) {
+    if (raw == null) return solid;
+    final normalized = raw.trim().toLowerCase();
+    for (final p in values) {
+      if (p.name == normalized) return p;
+    }
+    return solid;
+  }
+}
+
+
 enum Season {
   spring('Spring', Icons.local_florist_outlined),
   summer('Summer', Icons.wb_sunny_outlined),
@@ -61,17 +146,24 @@ class ClothingItem {
     required this.id,
     required this.category,
     required this.color,
+    this.subtype,
+    this.pattern = ClothingPattern.solid,
+    Set<String>? styleTags,
     Set<Season>? seasons,
     this.worn = 0,
     this.lastWorn,
     this.cooldown = false,
     this.photoPath,
     this.photoUrl,
-  }) : seasons = seasons ?? {};
+  }) : styleTags = styleTags ?? {},
+       seasons = seasons ?? {};
 
 
   final String id;
   ClothingCategory category;
+  ClothingSubtype? subtype;
+  ClothingPattern pattern;
+  Set<String> styleTags;
   Color color;
   Set<Season> seasons;
   int worn;
@@ -85,6 +177,10 @@ class ClothingItem {
 
   /// Link sementara (signed URL) untuk menampilkan foto. Tidak disimpan ke database.
   String? photoUrl;
+
+
+  /// Nama tampilan untuk UI (jenis spesifik bila dikenali, atau nama kategori).
+  String get displayName => subtype?.label ?? category.label;
 }
 
 

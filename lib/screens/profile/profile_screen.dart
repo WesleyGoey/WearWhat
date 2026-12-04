@@ -8,6 +8,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/buttons.dart';
 import '../../widgets/clothing_art.dart';
+import '../../widgets/item_image.dart';
 import '../../widgets/profile_pickers.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -136,14 +137,11 @@ class ProfileScreen extends StatelessWidget {
                         width: 36,
                         height: 36,
                         decoration: BoxDecoration(
-                          color: AppColors.paper,
+                          color: adaptiveCardColor(top3[i].color),
                           borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: AppColors.borderSubtle),
                         ),
-                        child: ClothingArt(
-                          category: top3[i].category,
-                          color: top3[i].color,
-                          size: 30,
-                        ),
+                        child: ItemImage(item: top3[i], size: 30),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -151,7 +149,7 @@ class ProfileScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              top3[i].category.label,
+                              top3[i].displayName,
                               style: AppText.body(13, weight: FontWeight.w600),
                             ),
                             const SizedBox(height: 6),

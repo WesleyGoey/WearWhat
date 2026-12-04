@@ -26,6 +26,22 @@ T _enumByName<T extends Enum>(List<T> values, String name, T fallback) =>
 Map<String, dynamic> itemToRow(ClothingItem i) => {
   'id': i.id,
   'category': i.category.name,
+  'subtype': i.subtype?.name,
+  'pattern': i.pattern.name,
+  'style_tags': [for (final t in i.styleTags) t],
+  'color': i.color.toARGB32(),
+  'seasons': [for (final s in i.seasons) s.name],
+  'worn': i.worn,
+  'last_worn': i.lastWorn?.toUtc().toIso8601String(),
+  'cooldown': i.cooldown,
+  'photo_path': i.photoPath,
+};
+
+
+/// Baris lama tanpa kolom metadata AI, dipakai fallback bila DB belum dimigrasi.
+Map<String, dynamic> itemToLegacyRow(ClothingItem i) => {
+  'id': i.id,
+  'category': i.category.name,
   'color': i.color.toARGB32(),
   'seasons': [for (final s in i.seasons) s.name],
   'worn': i.worn,
@@ -42,6 +58,12 @@ ClothingItem itemFromRow(Map<String, dynamic> r) => ClothingItem(
     r['category'] as String,
     ClothingCategory.top,
   ),
+  subtype: ClothingSubtype.tryParse(r['subtype'] as String?),
+  pattern: ClothingPattern.tryParse(r['pattern'] as String?),
+  styleTags: {
+    for (final t in (r['style_tags'] as List? ?? const []))
+      if (t is String && t.isNotEmpty) t,
+  },
   color: Color((r['color'] as num).toInt()),
   seasons: {
     for (final s in (r['seasons'] as List? ?? const []))

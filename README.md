@@ -65,7 +65,7 @@ flutter pub get
 flutter run --dart-define-from-file=env.json
 ```
 
-Without `env.json` the app still opens, but login shows "Supabase is not set up".
+Without `env.json` the app still opens, but login shows "Supabqase is not set up".
 
 **Checks:**
 

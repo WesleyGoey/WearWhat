@@ -83,6 +83,8 @@ class AppState extends ChangeNotifier {
 
 
   ClothingItem item(String id) => items.firstWhere((i) => i.id == id);
+  ClothingItem? itemOrNull(String id) =>
+      items.where((i) => i.id == id).firstOrNull;
   Outfit? outfitOrNull(String id) =>
       outfits.where((o) => o.id == id).firstOrNull;
 

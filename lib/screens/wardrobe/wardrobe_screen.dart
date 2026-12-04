@@ -130,6 +130,10 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                     aspectRatio: 1,
                     child: PaperCard(
                       dimmed: it.cooldown,
+                      backgroundColor: adaptiveCardColor(
+                        it.color,
+                        dimmed: it.cooldown,
+                      ),
                       badge: it.cooldown ? const CooldownBadge() : null,
                       onTap: () => Navigator.pushNamed(
                         context,
@@ -141,7 +145,9 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    it.category.label,
+                    it.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: AppText.body(13, weight: FontWeight.w600),
                   ),
                   Text(

@@ -13,6 +13,7 @@ import '../../widgets/chips.dart';
 import '../../widgets/clothing_art.dart';
 import '../../widgets/frames.dart';
 import '../../widgets/headers.dart';
+import '../../widgets/item_image.dart';
 import 'save_outfit_sheet.dart';
 
 
@@ -285,13 +286,13 @@ class _AddOutfitScreenState extends State<AddOutfitScreen> {
                         PaperCard(
                           selected: _selected[it.category] == it.id,
                           dimmed: it.cooldown,
+                          backgroundColor: adaptiveCardColor(
+                            it.color,
+                            dimmed: it.cooldown,
+                          ),
                           badge: it.cooldown ? const CooldownBadge() : null,
                           onTap: () => _toggle(it),
-                          child: ClothingArt(
-                            category: it.category,
-                            color: it.color,
-                            size: 72,
-                          ),
+                          child: ItemImage(item: it, size: 72),
                         ),
                     ],
                   ),

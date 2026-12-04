@@ -7,6 +7,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/buttons.dart';
 import '../../widgets/clothing_art.dart';
+import '../../widgets/item_image.dart';
 import '../../widgets/profile_pickers.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -364,14 +365,13 @@ class _TodayOutfitCardState extends State<_TodayOutfitCard> {
                                 height: 40,
                                 margin: const EdgeInsets.only(right: 8),
                                 decoration: BoxDecoration(
-                                  color: AppColors.paper,
+                                  color: adaptiveCardColor(it.color),
                                   borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(
+                                    color: AppColors.borderSubtle,
+                                  ),
                                 ),
-                                child: ClothingArt(
-                                  category: it.category,
-                                  color: it.color,
-                                  size: 32,
-                                ),
+                                child: ItemImage(item: it, size: 32),
                               ),
                           ],
                         ),

@@ -16,15 +16,34 @@ import '../../widgets/item_image.dart';
 class ItemDetailScreen extends StatelessWidget {
   const ItemDetailScreen({super.key});
 
-
   @override
   Widget build(BuildContext context) {
-    final id = ModalRoute.of(context)!.settings.arguments as String;
+    final args = ModalRoute.of(context)?.settings.arguments;
+    final id = args is String ? args : null;
     return ListenableBuilder(
       listenable: AppState.instance,
       builder: (context, _) {
         final state = AppState.instance;
-        final it = state.item(id);
+        final it = id == null ? null : state.itemOrNull(id);
+        if (it == null) {
+          return Scaffold(
+            body: SafeArea(
+              child: Column(
+                children: [
+                  const BackHeader(title: 'Item Detail'),
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        'Item not found.',
+                        style: AppText.body(14, color: AppColors.textSecondary),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
         final usedIn = state.outfitsUsing(it);
         final last = it.lastWorn;
         return Scaffold(
@@ -40,16 +59,25 @@ class ItemDetailScreen extends StatelessWidget {
                         height: 250,
                         child: PaperCard(
                           radius: 24,
-                          child: ItemImage(item: it, size: 200),
+                          backgroundColor: adaptiveCardColor(it.color),
+                          child: ItemImage(
+                            item: it,
+                            size: 200,
+                            animated: true,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 20),
-                      Text(it.category.label, style: AppText.display(30)),
+                      Text(it.displayName, style: AppText.display(30)),
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 8,
                         runSpacing: 8,
                         children: [
+                          if (it.subtype != null)
+                            InfoChip(label: it.category.label),
+                          if (it.pattern != ClothingPattern.solid)
+                            InfoChip(label: it.pattern.label),
                           for (final s in it.seasons)
                             InfoChip(
                               label: s.label,

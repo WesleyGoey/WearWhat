@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/auth_service.dart';
 import '../screens/add/add_clothes_photo_screen.dart';
 import '../screens/add/add_clothes_review_screen.dart';
 import '../screens/add/add_outfit_screen.dart';
@@ -18,6 +19,10 @@ import 'routes.dart';
 
 /// Menghubungkan nama route ke layar. Dipakai MaterialApp.onGenerateRoute.
 Route<dynamic> onGenerateRoute(RouteSettings settings) {
+  final args = settings.arguments;
+  final Widget fallbackHome =
+      AuthService.isLoggedIn ? const MainShell() : const WelcomeScreen();
+
   final Widget page = switch (settings.name) {
     Routes.login => const LoginScreen(),
     Routes.signup => const SignupScreen(),
@@ -29,8 +34,12 @@ Route<dynamic> onGenerateRoute(RouteSettings settings) {
     Routes.addClothesPhoto => const AddClothesPhotoScreen(),
     Routes.addClothesReview => const AddClothesReviewScreen(),
     Routes.addOutfit => const AddOutfitScreen(),
-    Routes.itemDetail => const ItemDetailScreen(),
-    Routes.outfitDetail => const OutfitDetailScreen(),
+    Routes.itemDetail =>
+      args is String ? const ItemDetailScreen() : fallbackHome,
+    Routes.outfitDetail =>
+      args is Map && args['outfitId'] is String
+          ? const OutfitDetailScreen()
+          : fallbackHome,
     Routes.editProfile => const EditProfileScreen(),
     _ => const WelcomeScreen(),
   };
