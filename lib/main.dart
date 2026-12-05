@@ -1,5 +1,8 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app_router.dart';
 import 'app/routes.dart';
@@ -9,11 +12,9 @@ import 'data/auth_service.dart';
 import 'data/supabase_config.dart';
 import 'theme/app_theme.dart';
 
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SupabaseConfig.init();
-
 
   // Kalau masih ada sesi login dari sebelumnya, langsung muat data user.
   var initialRoute = Routes.welcome;
@@ -27,13 +28,65 @@ Future<void> main() async {
   runApp(WearWhatApp(initialRoute: initialRoute));
 }
 
-
-class WearWhatApp extends StatelessWidget {
+class WearWhatApp extends StatefulWidget {
   const WearWhatApp({super.key, this.initialRoute = Routes.welcome});
-
 
   final String initialRoute;
 
+  @override
+  State<WearWhatApp> createState() => _WearWhatAppState();
+}
+
+class _WearWhatAppState extends State<WearWhatApp> {
+  final _navigatorKey = GlobalKey<NavigatorState>();
+  StreamSubscription<AuthState>? _authSub;
+  bool _hasActiveSession = false;
+  bool _startingSession = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _hasActiveSession = AuthService.isLoggedIn;
+    _authSub = AuthService.onAuthStateChange.listen(_onAuthChange);
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _onAuthChange(AuthState data) async {
+    if (data.event == AuthChangeEvent.signedOut) {
+      _hasActiveSession = false;
+      return;
+    }
+    if (data.event != AuthChangeEvent.signedIn) return;
+
+    final pendingOAuth = AuthService.consumePendingOAuth();
+    // Email/password login & signup menavigasi sendiri dari layarnya.
+    if (AuthService.isHandlingEmailAuth) {
+      _hasActiveSession = true;
+      return;
+    }
+    // Tangani callback OAuth (mobile deep link atau redirect web setelah app hidup).
+    final shouldNavigate = pendingOAuth || (kIsWeb && !_hasActiveSession);
+    _hasActiveSession = true;
+    if (!shouldNavigate || _startingSession) return;
+
+    _startingSession = true;
+    try {
+      final route = await startSession();
+      _navigatorKey.currentState?.pushNamedAndRemoveUntil(route, (_) => false);
+    } catch (e) {
+      debugPrint('Could not load user data after OAuth: $e');
+      appMessengerKey.currentState?.showSnackBar(
+        const SnackBar(content: Text('Could not load your data. Try again.')),
+      );
+    } finally {
+      _startingSession = false;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -41,8 +94,9 @@ class WearWhatApp extends StatelessWidget {
       title: 'WearWhat',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.dark,
+      navigatorKey: _navigatorKey,
       scaffoldMessengerKey: appMessengerKey,
-      initialRoute: initialRoute,
+      initialRoute: widget.initialRoute,
       onGenerateRoute: onGenerateRoute,
     );
   }
