@@ -39,6 +39,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>WearWhat uses the camera to photograph your clothes and take your selfie.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>WearWhat uses your location to show the local weather on Home.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>WearWhat lets you pick clothing photos from your library.</string>
 	<key>UIApplicationSceneManifest</key>

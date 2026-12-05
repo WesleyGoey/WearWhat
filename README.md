@@ -56,8 +56,10 @@ flutter pub get
 | --- | --- |
 | `SUPABASE_URL` | Project Settings → API → Project URL |
 | `SUPABASE_PUBLISHABLE_KEY` | Project Settings → API Keys → publishable key (or the anon key on older projects) |
+| `OPENWEATHER_API_KEY` | Your OpenWeather account → API keys |
 
 `env.json` is git-ignored. Team members can ask Wesley for the shared one.
+The weather card asks for location access on Home and uses it to fetch local weather. The OpenWeather key is included in the app build, so restrict its usage and quota in your OpenWeather account; use a server-side proxy for production if the key must remain private.
 
 **3. Run the app:**
 
