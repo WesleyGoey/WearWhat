@@ -40,7 +40,7 @@ class CameraFrame extends StatelessWidget {
     this.height,
   });
 
-s
+
   final Widget child;
   final String caption;
   /// Kosong = isi seluruh ruang yang diberikan (pakai di dalam Expanded).

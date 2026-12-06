@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -47,13 +46,26 @@ class _WearWhatAppState extends State<WearWhatApp> {
   void initState() {
     super.initState();
     _hasActiveSession = AuthService.isLoggedIn;
-    _authSub = AuthService.onAuthStateChange.listen(_onAuthChange);
+    _authSub = AuthService.onAuthStateChange.listen(
+      _onAuthChange,
+      onError: _onAuthError,
+    );
   }
 
   @override
   void dispose() {
     _authSub?.cancel();
     super.dispose();
+  }
+
+  void _onAuthError(Object error) {
+    debugPrint('Supabase auth error: $error');
+    final message = error is AuthException
+        ? error.message
+        : 'Google sign-in failed. Please try again.';
+    appMessengerKey.currentState?.showSnackBar(
+      SnackBar(content: Text(message)),
+    );
   }
 
   Future<void> _onAuthChange(AuthState data) async {
@@ -69,8 +81,8 @@ class _WearWhatAppState extends State<WearWhatApp> {
       _hasActiveSession = true;
       return;
     }
-    // Tangani callback OAuth (mobile deep link atau redirect web setelah app hidup).
-    final shouldNavigate = pendingOAuth || (kIsWeb && !_hasActiveSession);
+    // Tangani callback OAuth (mobile deep link atau redirect web).
+    final shouldNavigate = pendingOAuth || !_hasActiveSession;
     _hasActiveSession = true;
     if (!shouldNavigate || _startingSession) return;
 
