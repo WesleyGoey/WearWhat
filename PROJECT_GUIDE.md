@@ -31,7 +31,7 @@ flutter pub get
 flutter run --dart-define-from-file=env.json
 ```
 
-`env.json` tidak masuk git. Salin dari `env.example.json`, isi `SUPABASE_URL` dan `SUPABASE_PUBLISHABLE_KEY`. Minta nilainya ke Wesley, atau pakai project Supabase sendiri dengan menjalankan `supabase/schema.sql` di SQL Editor.
+`env.json` tidak masuk git. Salin dari `env.example.json`, isi `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, dan `OPENWEATHER_API_KEY` dari akun OpenWeather. Minta nilai Supabase ke Wesley, atau pakai project sendiri dengan menjalankan `supabase/schema.sql` di SQL Editor.
 
 Pemeriksaan:
 
@@ -44,7 +44,7 @@ flutter test
 
 Catatan lingkungan Windows: jika proyek ada di drive `D:` dan pub cache di `C:`, build Android gagal dengan `this and base files have different roots`. Karena itu `android/gradle.properties` berisi `kotlin.incremental=false`. Jangan dihapus.
 
-**Penting untuk rahasia:** nilai di `env.json` dibaca lewat `--dart-define` dan ikut terkompilasi ke dalam aplikasi. Publishable key Supabase memang boleh terlihat publik karena dilindungi RLS. Tetapi **kunci API AI (OpenAI, Anthropic, Google, dan sejenisnya) tidak boleh ditaruh di aplikasi atau di `env.json`**. Kunci itu harus tinggal di server, misalnya Supabase Edge Function.
+**Penting untuk rahasia:** nilai di `env.json` dibaca lewat `--dart-define` dan ikut terkompilasi ke dalam aplikasi. Publishable key Supabase memang boleh terlihat publik karena dilindungi RLS. Kunci OpenWeather juga dapat diekstrak dari aplikasi, jadi batasi penggunaan dan kuotanya; gunakan proxy server untuk menyembunyikannya di produksi. **Kunci API AI (OpenAI, Anthropic, Google, dan sejenisnya) harus tinggal di server**, misalnya Supabase Edge Function.
 
 ---
 

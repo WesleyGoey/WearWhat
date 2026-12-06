@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/routes.dart';
 import '../../data/app_state.dart';
 import '../../data/models.dart';
+import '../../data/weather_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/buttons.dart';
@@ -159,12 +160,55 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-/// shortcut: cuaca masih data tetap; sambungkan ke API cuaca di Sprint 3.
-class _WeatherCard extends StatelessWidget {
+class _WeatherCard extends StatefulWidget {
   const _WeatherCard();
 
   @override
+  State<_WeatherCard> createState() => _WeatherCardState();
+}
+
+class _WeatherCardState extends State<_WeatherCard> {
+  final _weatherService = WeatherService();
+  CurrentWeather? _weather;
+  String? _error;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadWeather();
+  }
+
+  @override
+  void dispose() {
+    _weatherService.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadWeather() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+    try {
+      final weather = await _weatherService.getCurrentWeather();
+      if (!mounted) return;
+      setState(() {
+        _weather = weather;
+        _isLoading = false;
+      });
+    } on WeatherException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = error.message;
+        _isLoading = false;
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final weather = _weather;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -191,14 +235,20 @@ class _WeatherCard extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
-                      Icons.wb_sunny_outlined,
+                    Icon(
+                      weather == null
+                          ? Icons.wb_sunny_outlined
+                          : _weatherIcon(weather.condition),
                       size: 12,
                       color: AppColors.goldLight,
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'Summer',
+                      _isLoading
+                          ? 'Loading'
+                          : weather == null
+                          ? 'No data'
+                          : 'Feels ${weather.feelsLike.round()}°',
                       style: AppText.body(
                         11,
                         weight: FontWeight.w600,
@@ -213,45 +263,115 @@ class _WeatherCard extends StatelessWidget {
           const SizedBox(height: 8),
           Row(
             children: [
-              const Icon(
-                Icons.wb_sunny_outlined,
+              Icon(
+                weather == null
+                    ? _isLoading
+                          ? Icons.location_searching
+                          : Icons.location_off_outlined
+                    : _weatherIcon(weather.condition),
                 color: AppColors.gold,
                 size: 34,
               ),
               const SizedBox(width: 12),
-              Text('29°', style: AppText.display(32)),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Sunny',
-                    style: AppText.body(14, weight: FontWeight.w600),
-                  ),
-                  Text(
-                    'Surabaya',
-                    style: AppText.body(12, color: AppColors.textSecondary),
-                  ),
-                ],
-              ),
-            ],
-          ),
-          const Divider(color: AppColors.borderSubtle, height: 20),
-          Row(
-            children: [
-              const Icon(Icons.auto_awesome, size: 14, color: AppColors.gold),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  'Light & breathable, linen or cotton today',
-                  style: AppText.body(12),
+              if (weather != null) ...[
+                Text(
+                  '${weather.temperature.round()}°',
+                  style: AppText.display(32),
                 ),
-              ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        weather.description,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.body(14, weight: FontWeight.w600),
+                      ),
+                      Text(
+                        weather.city,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.body(
+                          12,
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ] else ...[
+                Expanded(
+                  child: Text(
+                    _isLoading ? 'Finding your local weather...' : _error!,
+                    maxLines: _isLoading ? 1 : 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.body(
+                      12,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
             ],
           ),
+          if (weather != null) ...[
+            const Divider(color: AppColors.borderSubtle, height: 20),
+            Row(
+              children: [
+                const Icon(Icons.auto_awesome, size: 14, color: AppColors.gold),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    _weatherAdvice(weather),
+                    style: AppText.body(12),
+                  ),
+                ),
+              ],
+            ),
+          ] else if (!_isLoading) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: _loadWeather,
+                icon: const Icon(Icons.refresh, size: 16),
+                label: const Text('Try again'),
+                style: TextButton.styleFrom(foregroundColor: AppColors.gold),
+              ),
+            ),
+          ],
         ],
       ),
     );
+  }
+
+  IconData _weatherIcon(String condition) {
+    return switch (condition.toLowerCase()) {
+      'clear' => Icons.wb_sunny_outlined,
+      'clouds' => Icons.cloud_outlined,
+      'rain' || 'drizzle' => Icons.umbrella_outlined,
+      'thunderstorm' => Icons.thunderstorm_outlined,
+      'snow' => Icons.ac_unit,
+      _ => Icons.wb_cloudy_outlined,
+    };
+  }
+
+  String _weatherAdvice(CurrentWeather weather) {
+    final condition = weather.condition.toLowerCase();
+    if (condition == 'rain' ||
+        condition == 'drizzle' ||
+        condition == 'thunderstorm') {
+      return 'Rain or storms are present; bring an umbrella and a light layer.';
+    }
+    if (weather.temperature >= 30) {
+      return 'Light, breathable fabrics like linen or cotton work well today.';
+    }
+    if (weather.temperature <= 18) {
+      return 'Consider adding a warm layer before heading out.';
+    }
+    return 'Comfortable weather for a light, breathable outfit.';
   }
 }
 
