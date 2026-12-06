@@ -73,7 +73,7 @@ class AuthService {
     try {
       final launched = await supabase.auth.signInWithOAuth(
         OAuthProvider.google,
-        redirectTo: kIsWeb ? Uri.base.origin : oauthRedirectUrl,
+        redirectTo: kIsWeb ? '${Uri.base.origin}/' : oauthRedirectUrl,
         authScreenLaunchMode: kIsWeb
             ? LaunchMode.platformDefault
             : LaunchMode.externalApplication,
