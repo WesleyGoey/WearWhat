@@ -49,3 +49,6 @@ app.*.map.json
 
 # Kunci Supabase lokal (jangan di-commit)
 env.json
+
+# Demo wardrobe fetched datasets (PNGs + manifest)
+scripts/demo_wardrobe/
