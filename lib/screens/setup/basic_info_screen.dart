@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../app/routes.dart';
 import '../../data/app_state.dart';
+import '../../data/auth_service.dart';
 import '../../data/models.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_theme.dart';
@@ -25,6 +26,16 @@ class _BasicInfoScreenState extends State<BasicInfoScreen> {
   final _name = TextEditingController();
   final _age = TextEditingController();
   Gender _gender = Gender.male;
+
+
+  @override
+  void initState() {
+    super.initState();
+    final suggestedName = AuthService.displayName;
+    if (suggestedName != null) {
+      _name.text = suggestedName;
+    }
+  }
 
 
   @override

@@ -25,6 +25,7 @@ class _SignupScreenState extends State<SignupScreen> {
   final _password = TextEditingController();
   final _confirm = TextEditingController();
   bool _loading = false;
+  bool _googleLoading = false;
 
 
   @override
@@ -62,6 +63,15 @@ class _SignupScreenState extends State<SignupScreen> {
       Routes.basicInfo,
       (r) => r.isFirst,
     );
+  }
+
+
+  Future<void> _signUpWithGoogle() async {
+    setState(() => _googleLoading = true);
+    final error = await AuthService.signInWithGoogle();
+    if (!mounted) return;
+    setState(() => _googleLoading = false);
+    if (error != null) _showMessage(error);
   }
 
 
@@ -111,7 +121,9 @@ class _SignupScreenState extends State<SignupScreen> {
                       label: _loading
                           ? 'Creating account...'
                           : 'Create Account',
-                      onPressed: _loading ? null : _createAccount,
+                      onPressed: (_loading || _googleLoading)
+                          ? null
+                          : _createAccount,
                     ),
                     const SizedBox(height: 20),
                     Row(
@@ -136,7 +148,9 @@ class _SignupScreenState extends State<SignupScreen> {
                     ),
                     const SizedBox(height: 20),
                     SecondaryButton(
-                      label: 'Sign up with Google',
+                      label: _googleLoading
+                          ? 'Opening Google...'
+                          : 'Sign up with Google',
                       leading: CircleAvatar(
                         radius: 10,
                         backgroundColor: AppColors.textPrimary,
@@ -149,9 +163,9 @@ class _SignupScreenState extends State<SignupScreen> {
                           ),
                         ),
                       ),
-                      // shortcut: daftar lewat Google belum diaktifkan di MVP.
-                      onPressed: () =>
-                          _showMessage('Google sign-up is coming soon.'),
+                      onPressed: (_loading || _googleLoading)
+                          ? null
+                          : _signUpWithGoogle,
                     ),
                     const SizedBox(height: 16),
                     Text.rich(

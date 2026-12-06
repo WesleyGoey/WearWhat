@@ -520,4 +520,34 @@ void main() {
     expect(calledModels[1], contains('gemini-3.7-flash'));
     expect(res.subtype, ClothingSubtype.tshirt);
   });
+
+  testWidgets(
+    'Tombol Google di Login dan Sign Up memanggil AuthService.signInWithGoogle',
+    (tester) async {
+      await tester.pumpWidget(const WearWhatApp(initialRoute: Routes.login));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Continue with Google'));
+      await tester.tap(find.text('Continue with Google'));
+      await tester.pump();
+      expect(
+        find.text('Supabase is not set up. Run the app with env.json.'),
+        findsOneWidget,
+      );
+
+      await tester.pumpWidget(
+        const WearWhatApp(
+          key: ValueKey('signup_google'),
+          initialRoute: Routes.signup,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Sign up with Google'));
+      await tester.tap(find.text('Sign up with Google'));
+      await tester.pump();
+      expect(
+        find.text('Supabase is not set up. Run the app with env.json.'),
+        findsOneWidget,
+      );
+    },
+  );
 }

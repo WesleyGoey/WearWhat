@@ -24,6 +24,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _loading = false;
+  bool _googleLoading = false;
 
 
   @override
@@ -60,6 +61,15 @@ class _LoginScreenState extends State<LoginScreen> {
       return _showMessage('Could not load your data. Try again.');
     }
     Navigator.pushNamedAndRemoveUntil(context, route, (_) => false);
+  }
+
+
+  Future<void> _loginWithGoogle() async {
+    setState(() => _googleLoading = true);
+    final error = await AuthService.signInWithGoogle();
+    if (!mounted) return;
+    setState(() => _googleLoading = false);
+    if (error != null) _showMessage(error);
   }
 
 
@@ -115,17 +125,19 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 8),
                     PrimaryButton(
                       label: _loading ? 'Logging in...' : 'Log In',
-                      onPressed: _loading ? null : _login,
+                      onPressed: (_loading || _googleLoading) ? null : _login,
                     ),
                     const SizedBox(height: 20),
                     const _OrDivider(text: 'or continue with'),
                     const SizedBox(height: 20),
                     SecondaryButton(
-                      label: 'Continue with Google',
+                      label: _googleLoading
+                          ? 'Opening Google...'
+                          : 'Continue with Google',
                       leading: const _GoogleMark(),
-                      // shortcut: login Google belum diaktifkan di MVP.
-                      onPressed: () =>
-                          _showMessage('Google sign-in is coming soon.'),
+                      onPressed: (_loading || _googleLoading)
+                          ? null
+                          : _loginWithGoogle,
                     ),
                     const SizedBox(height: 40),
                     Row(
