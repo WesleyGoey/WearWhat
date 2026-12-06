@@ -25,6 +25,7 @@ T _enumByName<T extends Enum>(List<T> values, String name, T fallback) =>
 
 Map<String, dynamic> itemToRow(ClothingItem i) => {
   'id': i.id,
+  'name': i.name,
   'category': i.category.name,
   'subtype': i.subtype?.name,
   'pattern': i.pattern.name,
@@ -53,6 +54,7 @@ Map<String, dynamic> itemToLegacyRow(ClothingItem i) => {
 
 ClothingItem itemFromRow(Map<String, dynamic> r) => ClothingItem(
   id: r['id'] as String,
+  name: r['name'] as String?,
   category: _enumByName(
     ClothingCategory.values,
     r['category'] as String,

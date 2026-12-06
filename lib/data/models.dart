@@ -146,6 +146,7 @@ class ClothingItem {
     required this.id,
     required this.category,
     required this.color,
+    this.name,
     this.subtype,
     this.pattern = ClothingPattern.solid,
     Set<String>? styleTags,
@@ -160,6 +161,9 @@ class ClothingItem {
 
 
   final String id;
+
+  /// Nama dari pengguna, misalnya "Kaos putih favorit". Boleh kosong.
+  String? name;
   ClothingCategory category;
   ClothingSubtype? subtype;
   ClothingPattern pattern;
@@ -180,7 +184,11 @@ class ClothingItem {
 
 
   /// Nama tampilan untuk UI (jenis spesifik bila dikenali, atau nama kategori).
-  String get displayName => subtype?.label ?? category.label;
+  String get displayName {
+    final n = name?.trim();
+    if (n != null && n.isNotEmpty) return n;
+    return subtype?.label ?? category.label;
+  }
 }
 
 
