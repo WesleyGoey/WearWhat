@@ -9,6 +9,7 @@ import '../screens/auth/signup_screen.dart';
 import '../screens/auth/welcome_screen.dart';
 import '../screens/main_shell.dart';
 import '../screens/profile/edit_profile_screen.dart';
+import '../screens/profile/style_identity_screen.dart';
 import '../screens/setup/basic_info_screen.dart';
 import '../screens/setup/selfie_intro_screen.dart';
 import '../screens/setup/selfie_screen.dart';
@@ -41,6 +42,7 @@ Route<dynamic> onGenerateRoute(RouteSettings settings) {
           ? const OutfitDetailScreen()
           : fallbackHome,
     Routes.editProfile => const EditProfileScreen(),
+    Routes.styleIdentity => const StyleIdentityScreen(),
     _ => const WelcomeScreen(),
   };
   return MaterialPageRoute(builder: (_) => page, settings: settings);

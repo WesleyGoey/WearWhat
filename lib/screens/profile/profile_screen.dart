@@ -109,6 +109,14 @@ class ProfileScreen extends StatelessWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: 14),
+              OutlineGoldButton(
+                label: 'Style identity',
+                icon: Icons.auto_awesome_outlined,
+                height: 46,
+                onPressed: () =>
+                    Navigator.pushNamed(context, Routes.styleIdentity),
+              ),
               const SizedBox(height: 22),
               Text(
                 'Most worn clothes',

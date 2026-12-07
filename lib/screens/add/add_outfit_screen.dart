@@ -8,6 +8,7 @@ import '../../data/ai_config.dart';
 import '../../data/ai_service.dart';
 import '../../data/app_state.dart';
 import '../../data/models.dart';
+import '../../data/outfit_score.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/buttons.dart';
@@ -227,6 +228,10 @@ class _AddOutfitScreenState extends State<AddOutfitScreen> {
   @override
   Widget build(BuildContext context) {
     final items = _state.items.where((i) => i.category == _tab).toList();
+    // Live score; recomputed on every rebuild (selection changes call setState).
+    final score = _selected.length >= 2
+        ? scoreOutfit(_selectedItems, _state.user.undertone)
+        : null;
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -366,6 +371,10 @@ class _AddOutfitScreenState extends State<AddOutfitScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
+                  if (score != null) ...[
+                    _MatchScoreCard(score: score),
+                    const SizedBox(height: 14),
+                  ],
                   Row(
                     children: [
                       OutlineGoldButton(
@@ -433,6 +442,54 @@ class _AddOutfitScreenState extends State<AddOutfitScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+/// Kartu skor kecocokan outfit: persentase dan alasan singkat.
+class _MatchScoreCard extends StatelessWidget {
+  const _MatchScoreCard({required this.score});
+
+  final OutfitScore score;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = score.percent;
+    final color = p >= 75
+        ? AppColors.gold
+        : (p >= 50 ? AppColors.textPrimary : AppColors.danger);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.bgElevated,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.borderSubtle),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('$p%', style: AppText.display(26, color: color)),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Match score',
+                  style: AppText.body(12, weight: FontWeight.w600),
+                ),
+                for (final n in score.notes)
+                  Text(
+                    n,
+                    style: AppText.body(12, color: AppColors.textSecondary),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

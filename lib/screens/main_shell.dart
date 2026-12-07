@@ -8,10 +8,11 @@ import 'home/add_sheet.dart';
 import 'home/home_screen.dart';
 import 'home/home_tutorial.dart';
 import 'profile/profile_screen.dart';
+import 'trends/trends_screen.dart';
 import 'wardrobe/wardrobe_screen.dart';
 
 
-/// Kerangka utama setelah login: 4 tab + tombol + di tengah.
+/// Kerangka utama setelah login: 5 tab + tombol + di tengah.
 class MainShell extends StatelessWidget {
   const MainShell({super.key});
 
@@ -33,6 +34,7 @@ class MainShell extends StatelessWidget {
                   WardrobeScreen(),
                   CalendarScreen(),
                   ProfileScreen(),
+                  TrendsScreen(),
                 ],
               ),
               bottomNavigationBar: AppBottomNav(

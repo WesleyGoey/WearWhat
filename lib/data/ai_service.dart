@@ -372,7 +372,7 @@ Return strict JSON matching the schema:
 - subtype: closest match from [tshirt, shirt, polo, hoodie, sweater, tankTop, blouse, jeans, trousers, shorts, skirt, jacket, blazer, cardigan, coat, sneakers, loafers, boots, sandals, cap, beanie, bucketHat, bag, watch, belt, glasses, jewelry].
 - color: hex #RRGGBB representing the TRUE base fabric color of the target garment ONLY (ignore skin, hands, room background, and warm/cool lighting cast).
 - pattern: one of solid, striped, plaid, graphic.
-- styleTags: 1 to 4 concise lowercase tags (e.g. casual, sporty, formal, smart_casual, streetwear, minimalist).
+- styleTags: 1 to 4 lowercase tags chosen ONLY from: casual, sporty, formal, smart_casual, classic, streetwear, minimalist, edgy, grunge, vintage, romantic, feminine, outdoor.
 - seasons: 1 to 3 suitable seasons from [spring, summer, autumn, winter, rainy].
 - garmentDescription: concise 1-sentence visual description of the target garment's exact silhouette, collar/sleeve trims, logos, prints, buttons, or pockets so an image editor can reconstruct it cleanly as a 2D flat-lay.
 - box2d: tight 2D bounding box [ymin, xmin, ymax, xmax] normalized 0..1000 around ONLY the target garment (exclude face, background, and other people).

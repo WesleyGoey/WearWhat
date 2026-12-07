@@ -17,4 +17,5 @@ class Routes {
   static const itemDetail = '/wardrobe/item';
   static const outfitDetail = '/wardrobe/outfit';
   static const editProfile = '/profile/edit';
+  static const styleIdentity = '/profile/style';
 }

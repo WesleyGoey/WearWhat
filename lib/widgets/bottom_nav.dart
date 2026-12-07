@@ -5,7 +5,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_theme.dart';
 
 
-/// Bottom navigation: Home, Wardrobe, (+), Calendar, Profile.
+/// Bottom navigation: Home, Wardrobe, (+), Calendar, Profile, Trending.
 class AppBottomNav extends StatelessWidget {
   const AppBottomNav({
     super.key,
@@ -30,6 +30,7 @@ class AppBottomNav extends StatelessWidget {
     (Icons.checkroom_outlined, 'Wardrobe'),
     (Icons.calendar_today_outlined, 'Calendar'),
     (Icons.person_outline, 'Profile'),
+    (Icons.trending_up, 'Trending'),
   ];
 
 
@@ -81,13 +82,12 @@ class AppBottomNav extends StatelessWidget {
                 color: AppColors.bgSurface,
                 border: Border(top: BorderSide(color: AppColors.borderSubtle)),
               ),
+              // Kiri dan kanan dibagi sama lebar supaya tombol + tetap di tengah.
               child: Row(
                 children: [
-                  item(0),
-                  item(1),
+                  Expanded(child: Row(children: [item(0), item(1)])),
                   const SizedBox(width: addSize + 16),
-                  item(2),
-                  item(3),
+                  Expanded(child: Row(children: [item(2), item(3), item(4)])),
                 ],
               ),
             ),

@@ -126,3 +126,26 @@ create policy "own clothes photos" on storage.objects
 -- Tinggi dan berat badan untuk saran outfit.
 alter table public.profiles add column if not exists height_cm int not null default 0;
 alter table public.profiles add column if not exists weight_kg int not null default 0;
+
+
+-- 7. Tren fashion bulanan. Ditulis hanya oleh Edge Function refresh-trends (service role).
+create table if not exists public.trends (
+  id uuid primary key default gen_random_uuid(),
+  month date not null,
+  name text not null,
+  description text not null default '',
+  key_pieces text[] not null default '{}',
+  style_tags text[] not null default '{}',
+  colors text[] not null default '{}',
+  sources text[] not null default '{}',
+  created_at timestamptz not null default now(),
+  unique (month, name)
+);
+
+alter table public.trends enable row level security;
+
+-- Hanya SELECT untuk user login. Tidak ada policy tulis, jadi INSERT/UPDATE/DELETE dari app ditolak.
+drop policy if exists "read trends" on public.trends;
+create policy "read trends" on public.trends
+  for select to authenticated
+  using (true);
