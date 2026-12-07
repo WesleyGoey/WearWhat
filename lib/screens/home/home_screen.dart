@@ -6,6 +6,7 @@ import '../../data/models.dart';
 import '../../data/weather_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_text_field.dart';
 import '../../widgets/buttons.dart';
 import '../../widgets/clothing_art.dart';
 import '../../widgets/item_image.dart';
@@ -200,8 +201,31 @@ class _WeatherCardState extends State<_WeatherCard> {
             children: [
               Row(
                 children: [
-                  Text("TODAY'S WEATHER", style: AppText.eyebrow),
+                  Flexible(
+                    child: Text(
+                      "TODAY'S WEATHER",
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.eyebrow,
+                    ),
+                  ),
                   const Spacer(),
+                  IconButton(
+                    tooltip: 'Change location',
+                    padding: const EdgeInsets.all(6),
+                    constraints: const BoxConstraints(),
+                    onPressed: () => showModalBottomSheet<void>(
+                      context: context,
+                      isScrollControlled: true,
+                      builder: (_) => const _LocationSheet(),
+                    ),
+                    icon: const Icon(
+                      Icons.edit_location_alt_outlined,
+                      size: 18,
+                      color: AppColors.gold,
+                    ),
+                  ),
+                  const SizedBox(width: 4),
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
@@ -269,7 +293,9 @@ class _WeatherCardState extends State<_WeatherCard> {
                             style: AppText.body(14, weight: FontWeight.w600),
                           ),
                           Text(
-                            weather.city,
+                            s.manualPlace == null
+                                ? s.weatherPlace ?? ''
+                                : '${s.weatherPlace} · manual',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: AppText.body(
@@ -359,6 +385,135 @@ class _WeatherCardState extends State<_WeatherCard> {
       return 'Consider adding a warm layer before heading out.';
     }
     return 'Comfortable weather for a light, breathable outfit.';
+  }
+}
+
+/// Sheet ganti lokasi: cari kota, pilih hasil, atau kembali ke GPS.
+class _LocationSheet extends StatefulWidget {
+  const _LocationSheet();
+
+  @override
+  State<_LocationSheet> createState() => _LocationSheetState();
+}
+
+class _LocationSheetState extends State<_LocationSheet> {
+  final _query = TextEditingController();
+  List<WeatherPlace>? _results;
+  String? _error;
+  bool _searching = false;
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  Future<void> _search() async {
+    setState(() {
+      _searching = true;
+      _error = null;
+    });
+    final service = WeatherService();
+    try {
+      final results = await service.searchPlaces(_query.text);
+      if (mounted) setState(() => _results = results);
+    } on WeatherException catch (e) {
+      if (mounted) {
+        setState(() {
+          _results = null;
+          _error = e.message;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _results = null;
+          _error = 'Could not search for that city.';
+        });
+      }
+    } finally {
+      service.dispose();
+      if (mounted) setState(() => _searching = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final results = _results;
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          12,
+          20,
+          16 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.textTertiary,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text('Change Location', style: AppText.display(24)),
+            const SizedBox(height: 16),
+            AppTextField(
+              label: 'City',
+              controller: _query,
+              hint: 'e.g. Bandung',
+              icon: Icons.search,
+            ),
+            const SizedBox(height: 12),
+            PrimaryButton(
+              label: _searching ? 'Searching...' : 'Search',
+              onPressed: _searching ? null : _search,
+            ),
+            const SizedBox(height: 8),
+            if (_error != null)
+              Text(
+                _error!,
+                style: AppText.body(12, color: AppColors.danger),
+              ),
+            if (results != null && results.isEmpty)
+              Text(
+                'No cities found.',
+                style: AppText.body(12, color: AppColors.textSecondary),
+              ),
+            for (final p in results ?? const <WeatherPlace>[])
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(p.name, style: AppText.body(15)),
+                subtitle: Text(
+                  p.country,
+                  style: AppText.body(12, color: AppColors.textSecondary),
+                ),
+                onTap: () {
+                  AppState.instance.setManualPlace(p);
+                  Navigator.pop(context);
+                },
+              ),
+            const Divider(color: AppColors.borderSubtle, height: 24),
+            TextButton.icon(
+              onPressed: () {
+                AppState.instance.setManualPlace(null);
+                Navigator.pop(context);
+              },
+              icon: const Icon(Icons.my_location, size: 16),
+              label: const Text('Use GPS location'),
+              style: TextButton.styleFrom(foregroundColor: AppColors.gold),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

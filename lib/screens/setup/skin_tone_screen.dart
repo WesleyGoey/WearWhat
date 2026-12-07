@@ -8,6 +8,7 @@ import '../../data/ai_config.dart';
 import '../../data/ai_service.dart';
 import '../../data/app_state.dart';
 import '../../data/models.dart';
+import '../../data/palette.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/buttons.dart';
@@ -26,6 +27,7 @@ class SkinToneScreen extends StatefulWidget {
 
 class _SkinToneScreenState extends State<SkinToneScreen> {
   int _tone = AppState.instance.user.skinTone;
+  Undertone _undertone = AppState.instance.user.undertone;
   bool _initialized = false;
   bool _retake = false;
   bool _detecting = false;
@@ -63,6 +65,7 @@ class _SkinToneScreenState extends State<SkinToneScreen> {
       } else {
         setState(() {
           _tone = analysis.toneIndex;
+          _undertone = analysis.undertone;
           _analysis = analysis;
           _detecting = false;
         });
@@ -78,13 +81,19 @@ class _SkinToneScreenState extends State<SkinToneScreen> {
 
   void _finish() {
     if (_retake) {
-      Navigator.pop(context, _tone);
+      Navigator.pop(context, (_tone, _undertone));
       return;
     }
     final state = AppState.instance;
     final u = state.user;
     state.updateUser(
-      UserProfile(name: u.name, age: u.age, gender: u.gender, skinTone: _tone),
+      UserProfile(
+        name: u.name,
+        age: u.age,
+        gender: u.gender,
+        skinTone: _tone,
+        undertone: _undertone,
+      ),
     );
     state.finishOnboarding();
     Navigator.pushNamedAndRemoveUntil(context, Routes.main, (_) => false);
@@ -154,6 +163,28 @@ class _SkinToneScreenState extends State<SkinToneScreen> {
                       ],
                     ),
                   ),
+                  const SizedBox(height: 24),
+                  Text(
+                    'Your palette · ${_undertone.label}',
+                    style: AppText.body(13, weight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final c in paletteFor(_undertone))
+                        Container(
+                          width: 28,
+                          height: 28,
+                          decoration: BoxDecoration(
+                            color: c,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: AppColors.borderSubtle),
+                          ),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -180,7 +211,7 @@ class _SkinToneScreenState extends State<SkinToneScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'AI detected: ${skinTones[_tone].name} · ${analysis.undertone} undertone',
+            'AI detected: ${skinTones[_tone].name} · ${analysis.undertone.name} undertone',
             style: AppText.body(13, weight: FontWeight.w600),
           ),
           if (analysis.note.isNotEmpty) ...[

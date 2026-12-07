@@ -13,6 +13,9 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now()
 );
 
+-- Migrasi aman untuk tabel profiles yang sudah ada (undertone dari deteksi selfie).
+alter table public.profiles add column if not exists undertone text not null default 'neutral';
+
 
 -- 2. Baju di wardrobe.
 create table if not exists public.clothing_items (

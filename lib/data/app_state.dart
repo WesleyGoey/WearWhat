@@ -53,17 +53,35 @@ class AppState extends ChangeNotifier {
       weatherAt == null ||
       DateTime.now().difference(weatherAt!) > const Duration(minutes: 15);
 
-  /// Ambil cuaca terbaru dari OpenWeather via GPS perangkat.
+  /// Kota pilihan user (memori saja). Null berarti pakai GPS.
+  WeatherPlace? manualPlace;
+
+  /// Nama tempat yang dipakai cuaca ini: kota manual, atau nama dari OpenWeather.
+  String? get weatherPlace => manualPlace?.name ?? weather?.city;
+
+  /// Ambil cuaca terbaru: kota manual kalau ada, selain itu GPS perangkat.
   Future<void> refreshWeather() async {
     if (weatherLoading) return;
     weatherLoading = true;
     weatherError = null;
     notifyListeners();
 
-    final service = WeatherService();
+    final place = manualPlace;
+    final service = WeatherService(
+      locationProvider: place == null
+          ? null
+          : () async => WeatherCoordinates(
+              latitude: place.latitude,
+              longitude: place.longitude,
+            ),
+    );
     try {
-      weather = await service.getCurrentWeather();
-      weatherAt = DateTime.now();
+      final result = await service.getCurrentWeather();
+      // Kota diganti saat request berjalan: buang hasil lama.
+      if (place == manualPlace) {
+        weather = result;
+        weatherAt = DateTime.now();
+      }
     } on WeatherException catch (e) {
       weatherError = e.message;
     } catch (_) {
@@ -73,6 +91,15 @@ class AppState extends ChangeNotifier {
       weatherLoading = false;
       notifyListeners();
     }
+    if (place != manualPlace) await refreshWeather();
+  }
+
+  /// Pakai kota [place], atau kembali ke GPS kalau null.
+  Future<void> setManualPlace(WeatherPlace? place) {
+    manualPlace = place;
+    weather = null;
+    weatherAt = null;
+    return refreshWeather();
   }
 
 
@@ -289,6 +316,7 @@ class AppState extends ChangeNotifier {
     user = UserProfile();
     hasProfile = false;
     _wornBackup.clear();
+    manualPlace = null;
     tab = 0;
     showTutorial = false;
     notifyListeners();

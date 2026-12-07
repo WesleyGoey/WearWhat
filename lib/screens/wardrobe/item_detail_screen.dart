@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../../app/routes.dart';
 import '../../data/app_state.dart';
 import '../../data/models.dart';
+import '../../data/palette.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/chips.dart';
@@ -46,6 +47,7 @@ class ItemDetailScreen extends StatelessWidget {
         }
         final usedIn = state.outfitsUsing(it);
         final last = it.lastWorn;
+        final score = paletteScore(it.color, state.user.undertone);
         return Scaffold(
           body: SafeArea(
             child: Column(
@@ -78,6 +80,10 @@ class ItemDetailScreen extends StatelessWidget {
                             InfoChip(label: it.category.label),
                           if (it.pattern != ClothingPattern.solid)
                             InfoChip(label: it.pattern.label),
+                          InfoChip(
+                            label: 'Palette: ${paletteVerdict(score)}',
+                            highlight: score >= 0.7,
+                          ),
                           for (final s in it.seasons)
                             InfoChip(
                               label: s.label,

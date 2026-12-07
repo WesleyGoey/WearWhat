@@ -124,6 +124,26 @@ enum Gender {
 }
 
 
+/// Undertone kulit: warm (kekuningan), cool (kemerahan/kebiruan), neutral.
+enum Undertone {
+  warm('Warm'),
+  cool('Cool'),
+  neutral('Neutral');
+
+
+  const Undertone(this.label);
+  final String label;
+
+
+  /// Parser aman: nilai null, kosong, atau aneh jatuh ke neutral.
+  static Undertone fromName(String? raw) {
+    final normalized = raw?.trim().toLowerCase();
+    return values.where((u) => u.name == normalized).firstOrNull ??
+        Undertone.neutral;
+  }
+}
+
+
 class SkinTone {
   const SkinTone(this.name, this.color);
   final String name;
@@ -212,6 +232,7 @@ class UserProfile {
     this.age = 0,
     this.gender = Gender.male,
     this.skinTone = 2,
+    this.undertone = Undertone.neutral,
   });
 
 
@@ -222,6 +243,9 @@ class UserProfile {
 
   /// Index ke [skinTones].
   int skinTone;
+
+  /// Hasil deteksi dari selfie; neutral bila belum ada.
+  Undertone undertone;
 }
 
 

@@ -61,6 +61,7 @@ class _BasicInfoScreenState extends State<BasicInfoScreen> {
         age: age,
         gender: _gender,
         skinTone: state.user.skinTone,
+        undertone: state.user.undertone,
       ),
     );
     Navigator.pushNamed(context, Routes.selfieIntro);

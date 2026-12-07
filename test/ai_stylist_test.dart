@@ -34,7 +34,7 @@ void main() {
 
       expect(result.faceFound, isTrue);
       expect(result.toneIndex, 5);
-      expect(result.undertone, 'neutral');
+      expect(result.undertone, Undertone.neutral);
       expect(result.flatteringColors, ['olive', 'cream', 'navy', 'rust', 'camel']);
       expect(result.confidence, 1.0);
     },
@@ -237,8 +237,28 @@ void main() {
 
       expect(analysis.faceFound, isTrue);
       expect(analysis.toneIndex, 3);
-      expect(analysis.undertone, 'warm');
+      expect(analysis.undertone, Undertone.warm);
       expect(analysis.flatteringColors, ['olive', 'cream', 'terracotta']);
+    },
+  );
+
+  test(
+    'parseSkinToneAnalysis reads undertone when present, defaults to neutral when missing or odd',
+    () {
+      String parse(Map<String, Object?> extra) {
+        final json = {
+          'faceFound': true,
+          'toneIndex': 2,
+          'note': 'ok',
+          ...extra,
+        };
+        return parseSkinToneAnalysis(jsonEncode(json)).undertone.name;
+      }
+
+      expect(parse({'undertone': 'Cool '}), 'cool');
+      expect(parse({}), 'neutral');
+      expect(parse({'undertone': 'purple'}), 'neutral');
+      expect(parse({'undertone': 42}), 'neutral');
     },
   );
 }

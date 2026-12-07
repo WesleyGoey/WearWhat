@@ -109,13 +109,16 @@ Map<String, dynamic> profileToRow(String userId, UserProfile u) => {
   'age': u.age,
   'gender': u.gender.name,
   'skin_tone': u.skinTone,
+  'undertone': u.undertone.name,
   'updated_at': DateTime.now().toUtc().toIso8601String(),
 };
 
 
+/// Baris kolom undertone kosong (null) pada DB lama jatuh ke neutral.
 UserProfile profileFromRow(Map<String, dynamic> r) => UserProfile(
   name: r['name'] as String? ?? '',
   age: (r['age'] as num?)?.toInt() ?? 0,
   gender: _enumByName(Gender.values, r['gender'] as String, Gender.male),
   skinTone: (r['skin_tone'] as num?)?.toInt() ?? 2,
+  undertone: Undertone.fromName(r['undertone'] as String?),
 );

@@ -16,6 +16,21 @@ class WeatherCoordinates {
   final double longitude;
 }
 
+/// Hasil pencarian kota (OpenWeather direct geocoding).
+class WeatherPlace {
+  const WeatherPlace({
+    required this.name,
+    required this.country,
+    required this.latitude,
+    required this.longitude,
+  });
+
+  final String name;
+  final String country;
+  final double latitude;
+  final double longitude;
+}
+
 class CurrentWeather {
   const CurrentWeather({
     required this.temperature,
@@ -57,11 +72,7 @@ class WeatherService {
   final WeatherLocationProvider _locationProvider;
 
   Future<CurrentWeather> getCurrentWeather() async {
-    if (_apiKey.isEmpty) {
-      throw const WeatherException(
-        'OpenWeather API key is missing. Add OPENWEATHER_API_KEY to env.json.',
-      );
-    }
+    _requireApiKey();
 
     final coordinates = await _locationProvider();
     final uri = Uri.https('api.openweathermap.org', '/data/2.5/weather', {
@@ -72,37 +83,7 @@ class WeatherService {
       'lang': 'en',
     });
 
-    late final http.Response response;
-    try {
-      final client = _client ??= http.Client();
-      response = await client.get(uri).timeout(const Duration(seconds: 15));
-    } on http.ClientException {
-      throw const WeatherException(
-        'Could not connect to the weather service. Check your internet connection.',
-      );
-    } on TimeoutException {
-      throw const WeatherException(
-        'The weather request timed out. Please try again.',
-      );
-    }
-
-    if (response.statusCode != 200) {
-      final message = switch (response.statusCode) {
-        401 => 'OpenWeather rejected the API key. Check OPENWEATHER_API_KEY.',
-        429 => 'The weather service is busy. Please try again later.',
-        _ => 'Could not load weather (HTTP ${response.statusCode}).',
-      };
-      throw WeatherException(message);
-    }
-
-    late final Object? decoded;
-    try {
-      decoded = jsonDecode(response.body);
-    } on FormatException {
-      throw const WeatherException(
-        'The weather service returned an invalid response.',
-      );
-    }
+    final decoded = await _fetchJson(uri);
 
     if (decoded is! Map<String, dynamic>) {
       throw const WeatherException(
@@ -145,6 +126,80 @@ class WeatherService {
 
   void dispose() {
     if (_ownsClient) _client?.close();
+  }
+
+  /// Cari kota (maks 5 hasil) lewat OpenWeather direct geocoding.
+  Future<List<WeatherPlace>> searchPlaces(String query) async {
+    final q = query.trim();
+    if (q.isEmpty) {
+      throw const WeatherException('Type a city name to search.');
+    }
+    _requireApiKey();
+
+    final decoded = await _fetchJson(
+      Uri.https('api.openweathermap.org', '/geo/1.0/direct', {
+        'q': q,
+        'limit': '5',
+        'appid': _apiKey,
+      }),
+    );
+    if (decoded is! List) {
+      throw const WeatherException(
+        'The weather service returned an invalid response.',
+      );
+    }
+    return [
+      for (final e in decoded)
+        if (e case {'name': String name, 'lat': num lat, 'lon': num lon})
+          WeatherPlace(
+            name: name,
+            country: (e['country'] as String?) ?? '',
+            latitude: lat.toDouble(),
+            longitude: lon.toDouble(),
+          ),
+    ];
+  }
+
+  void _requireApiKey() {
+    if (_apiKey.isEmpty) {
+      throw const WeatherException(
+        'OpenWeather API key is missing. Add OPENWEATHER_API_KEY to env.json.',
+      );
+    }
+  }
+
+  /// GET dan decode JSON, dengan pesan error yang sama untuk semua endpoint.
+  Future<Object?> _fetchJson(Uri uri) async {
+    late final http.Response response;
+    try {
+      final client = _client ??= http.Client();
+      response = await client.get(uri).timeout(const Duration(seconds: 15));
+    } on http.ClientException {
+      throw const WeatherException(
+        'Could not connect to the weather service. Check your internet connection.',
+      );
+    } on TimeoutException {
+      throw const WeatherException(
+        'The weather request timed out. Please try again.',
+      );
+    }
+
+    if (response.statusCode != 200) {
+      final message = switch (response.statusCode) {
+        401 => 'OpenWeather rejected the API key. Check OPENWEATHER_API_KEY.',
+        429 => 'The weather service is busy. Please try again later.',
+        _ => 'Could not load weather (HTTP ${response.statusCode}).',
+      };
+      throw WeatherException(message);
+    }
+
+    try {
+      return jsonDecode(response.body);
+    } on FormatException {
+      throw const WeatherException(
+        'The weather service returned an invalid response.',
+      );
+    }
   }
 
   static Future<WeatherCoordinates> _getDeviceCoordinates() async {

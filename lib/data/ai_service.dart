@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'ai_config.dart';
 import 'image_processor.dart';
 import 'models.dart';
+import 'palette.dart';
 import 'weather_service.dart';
 
 /// Error yang ramah pengguna dari layanan AI.
@@ -67,7 +68,7 @@ class SkinToneAnalysis {
 
   final bool faceFound;
   final int toneIndex; // Index 0..5 ke skinTones
-  final String undertone; // warm | cool | neutral
+  final Undertone undertone;
   final List<String> flatteringColors; // maksimal 5 nama warna
   final String note;
   final double confidence;
@@ -205,13 +206,11 @@ SkinToneAnalysis parseSkinToneAnalysis(String jsonText) {
   final toneIndex =
       (rawTone is num ? rawTone.round() : 2).clamp(0, skinTones.length - 1);
 
-  final rawUndertone = (decoded['undertone'] as String? ?? '')
-      .trim()
-      .toLowerCase();
-  final undertone = switch (rawUndertone) {
-    'warm' || 'cool' || 'neutral' => rawUndertone,
-    _ => 'neutral',
-  };
+  // Respons lama tanpa undertone tetap diterima sebagai neutral.
+  final rawUndertone = decoded['undertone'];
+  final undertone = Undertone.fromName(
+    rawUndertone is String ? rawUndertone : null,
+  );
 
   final flatteringColors = <String>[];
   final rawColors = decoded['flatteringColors'];
@@ -515,7 +514,7 @@ Return strict JSON matching the schema:
             'note': {'type': 'STRING'},
             'confidence': {'type': 'NUMBER'},
           },
-          'required': ['faceFound', 'toneIndex', 'undertone', 'note'],
+          'required': ['faceFound', 'toneIndex', 'note'],
         },
       },
     };
@@ -547,6 +546,10 @@ Return strict JSON matching the schema:
 
     final tone = skinTones[user.skinTone.clamp(0, skinTones.length - 1)];
     final ageNote = user.age > 0 ? ', age ${user.age}' : '';
+    final paletteLine =
+        'undertone ${user.undertone.label.toLowerCase()}. '
+        'Prefer these colours: ${paletteNames(user.undertone).join(', ')}. '
+        'Avoid these colours: ${avoidNames(user.undertone).join(', ')}.';
     final weatherLine = weather == null
         ? 'unknown'
         : '${weather.temperature.round()}°C, feels ${weather.feelsLike.round()}°C, '
@@ -573,7 +576,7 @@ Return strict JSON matching the schema:
 
     final prompt = '''
 You are the personal AI wardrobe stylist for WearWhat.
-User profile: ${user.gender.label}$ageNote, skin tone ${tone.name} (${_colorHex(tone.color)}). Prioritise garment colours that flatter this skin tone.
+User profile: ${user.gender.label}$ageNote, skin tone ${tone.name} (${_colorHex(tone.color)}), $paletteLine Prioritise garment colours that flatter this skin tone.
 Current weather: $weatherLine
 User request: $requestText
 

@@ -59,4 +59,51 @@ void main() {
     expect(locationRequested, isFalse);
     service.dispose();
   });
+
+  test('searchPlaces parses geocoding results and encodes the query', () async {
+    Uri? requestedUri;
+    final service = WeatherService(
+      client: MockClient((request) async {
+        requestedUri = request.url;
+        return http.Response(
+          jsonEncode([
+            {'name': 'New York', 'country': 'US', 'lat': 40.7, 'lon': -74.0},
+            {'name': 'Bandung', 'lat': -6.9, 'lon': 107.6},
+            {'name': 'Broken', 'lat': 'x', 'lon': 1},
+          ]),
+          200,
+        );
+      }),
+      apiKey: 'test-key',
+    );
+
+    final places = await service.searchPlaces('  New York  ');
+    expect(requestedUri?.path, '/geo/1.0/direct');
+    expect(requestedUri?.queryParameters['q'], 'New York');
+    expect(requestedUri?.queryParameters['limit'], '5');
+    expect(places.length, 2);
+    expect(places.first.name, 'New York');
+    expect(places.first.country, 'US');
+    expect(places.first.longitude, -74.0);
+    expect(places.last.country, '');
+    service.dispose();
+  });
+
+  test('searchPlaces rejects an empty query without a request', () async {
+    var requested = false;
+    final service = WeatherService(
+      client: MockClient((_) async {
+        requested = true;
+        return http.Response('[]', 200);
+      }),
+      apiKey: 'test-key',
+    );
+
+    await expectLater(
+      service.searchPlaces('   '),
+      throwsA(isA<WeatherException>()),
+    );
+    expect(requested, isFalse);
+    service.dispose();
+  });
 }

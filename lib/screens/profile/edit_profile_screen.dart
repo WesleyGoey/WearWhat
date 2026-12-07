@@ -27,6 +27,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final _age = TextEditingController(text: '${_user.age}');
   late Gender _gender = _user.gender;
   late int _tone = _user.skinTone;
+  late Undertone _undertone = _user.undertone;
 
 
   @override
@@ -51,6 +52,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         age: age,
         gender: _gender,
         skinTone: _tone,
+        undertone: _undertone,
       ),
     );
     Navigator.pop(context);
@@ -97,8 +99,11 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           arguments: {'retake': true},
                         );
                         if (!context.mounted) return;
-                        if (tone is int) {
-                          setState(() => _tone = tone);
+                        if (tone is (int, Undertone)) {
+                          setState(() {
+                            _tone = tone.$1;
+                            _undertone = tone.$2;
+                          });
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text(
