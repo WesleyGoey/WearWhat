@@ -24,13 +24,18 @@ class ProfileRepository {
     try {
       await supabase.from('profiles').upsert(row);
     } on PostgrestException catch (e) {
-      // Kolom undertone belum ada sebelum migrasi schema.sql dijalankan: simpan tanpa itu.
-      // shortcut: undertone tidak tersimpan sampai migrasi dijalankan, upgrade setelah SQL dijalankan.
+      // Columns added by later migrations may be missing on an old DB: save without them.
+      // shortcut: undertone/height/weight are dropped together, upgrade once schema.sql has run.
       final msg = e.message.toLowerCase();
-      if (e.code != 'PGRST204' && e.code != '42703' && !msg.contains('undertone')) {
-        rethrow;
-      }
-      await supabase.from('profiles').upsert(Map.of(row)..remove('undertone'));
+      final missing = e.code == 'PGRST204' ||
+          e.code == '42703' ||
+          msg.contains('undertone') ||
+          msg.contains('height_cm') ||
+          msg.contains('weight_kg');
+      if (!missing) rethrow;
+      await supabase
+          .from('profiles')
+          .upsert(row..remove('undertone')..remove('height_cm')..remove('weight_kg'));
     }
   }
 }

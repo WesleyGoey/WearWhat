@@ -6,7 +6,8 @@ enum ClothingCategory {
   bottom('Bottom'),
   outer('Outer'),
   shoes('Shoes'),
-  hat('Hat');
+  hat('Hat'),
+  accessory('Accessories');
 
 
   const ClothingCategory(this.label);
@@ -41,7 +42,13 @@ enum ClothingSubtype {
   // Topi (Hat)
   cap('Cap', ClothingCategory.hat),
   beanie('Beanie', ClothingCategory.hat),
-  bucketHat('Bucket Hat', ClothingCategory.hat);
+  bucketHat('Bucket Hat', ClothingCategory.hat),
+  // Aksesoris
+  bag('Bag', ClothingCategory.accessory),
+  watch('Watch', ClothingCategory.accessory),
+  belt('Belt', ClothingCategory.accessory),
+  glasses('Glasses', ClothingCategory.accessory),
+  jewelry('Jewelry', ClothingCategory.accessory);
 
 
   const ClothingSubtype(this.label, this.category);
@@ -61,6 +68,7 @@ enum ClothingSubtype {
     ClothingCategory.outer => jacket,
     ClothingCategory.shoes => sneakers,
     ClothingCategory.hat => cap,
+    ClothingCategory.accessory => bag,
   };
 
 
@@ -189,6 +197,7 @@ class ClothingItem {
     required this.id,
     required this.category,
     required this.color,
+    this.name,
     this.subtype,
     this.pattern = ClothingPattern.solid,
     Set<String>? styleTags,
@@ -203,6 +212,9 @@ class ClothingItem {
 
 
   final String id;
+
+  /// Nama dari pengguna, misalnya "Kaos putih favorit". Boleh kosong.
+  String? name;
   ClothingCategory category;
   ClothingSubtype? subtype;
   ClothingPattern pattern;
@@ -223,7 +235,11 @@ class ClothingItem {
 
 
   /// Nama tampilan untuk UI (jenis spesifik bila dikenali, atau nama kategori).
-  String get displayName => subtype?.label ?? category.label;
+  String get displayName {
+    final n = name?.trim();
+    if (n != null && n.isNotEmpty) return n;
+    return subtype?.label ?? category.label;
+  }
 }
 
 
@@ -256,6 +272,8 @@ class UserProfile {
     this.gender = Gender.male,
     this.skinTone = 2,
     this.undertone = Undertone.neutral,
+    this.heightCm = 0,
+    this.weightKg = 0,
   });
 
 
@@ -269,6 +287,9 @@ class UserProfile {
 
   /// Hasil deteksi dari selfie; neutral bila belum ada.
   Undertone undertone;
+  /// Tinggi badan (cm) dan berat badan (kg). 0 = belum diisi.
+  int heightCm;
+  int weightKg;
 }
 
 

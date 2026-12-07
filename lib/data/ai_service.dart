@@ -251,6 +251,7 @@ OutfitSuggestion parseOutfitSuggestion(
     ClothingCategory.outer: 'outerId',
     ClothingCategory.shoes: 'shoesId',
     ClothingCategory.hat: 'hatId',
+    ClothingCategory.accessory: 'accessoryId',
   };
 
   final items = <ClothingCategory, String>{};
@@ -357,7 +358,7 @@ class AiService {
     final prepared = await compute(preparePhotoForAiTask, rawPhoto);
 
     final focusHint = focusCategory == null
-        ? 'Identify the primary/central garment in the photo (if worn by a person, prioritize the main upper garment unless clearly showcasing shoes, pants, hat, or outer layer).'
+        ? 'Identify the primary/central garment in the photo (if worn by a person, prioritize the main upper garment unless clearly showcasing shoes, pants, hat, accessory, or outer layer).'
         : 'Specifically isolate and analyze the "${focusCategory.name}" (${focusCategory.label}) item visible in the photo.';
 
     final prompt = '''
@@ -365,10 +366,10 @@ You are a fashion computer-vision assistant for WearWhat.
 $focusHint
 
 Return strict JSON matching the schema:
-- isClothing: false only if there is no clothing/footwear/hat at all in the image.
+- isClothing: false only if there is no clothing/footwear/hat/accessory at all in the image.
 - isWorn: true if the garment is being worn by a person; false if it is laid flat, hung, or shown alone.
-- category: one of top, bottom, outer, shoes, hat.
-- subtype: closest match from [tshirt, shirt, polo, hoodie, sweater, tankTop, blouse, jeans, trousers, shorts, skirt, jacket, blazer, cardigan, coat, sneakers, loafers, boots, sandals, cap, beanie, bucketHat].
+- category: one of top, bottom, outer, shoes, hat, accessory (bags, watches, belts, glasses, jewelry).
+- subtype: closest match from [tshirt, shirt, polo, hoodie, sweater, tankTop, blouse, jeans, trousers, shorts, skirt, jacket, blazer, cardigan, coat, sneakers, loafers, boots, sandals, cap, beanie, bucketHat, bag, watch, belt, glasses, jewelry].
 - color: hex #RRGGBB representing the TRUE base fabric color of the target garment ONLY (ignore skin, hands, room background, and warm/cool lighting cast).
 - pattern: one of solid, striped, plaid, graphic.
 - styleTags: 1 to 4 concise lowercase tags (e.g. casual, sporty, formal, smart_casual, streetwear, minimalist).
@@ -551,6 +552,9 @@ Return strict JSON matching the schema:
         'undertone ${user.undertone.label.toLowerCase()}. '
         'Prefer these colours: ${paletteNames(user.undertone).join(', ')}. '
         'Avoid these colours: ${avoidNames(user.undertone).join(', ')}.';
+    final bodyNote = user.heightCm > 0 && user.weightKg > 0
+        ? ', ${user.heightCm} cm, ${user.weightKg} kg'
+        : '';
     final weatherLine = weather == null
         ? 'unknown'
         : '${weather.temperature.round()}°C, feels ${weather.feelsLike.round()}°C, '
@@ -594,18 +598,18 @@ Return strict JSON matching the schema:
 
     final prompt = '''
 You are the personal AI wardrobe stylist for WearWhat.
-User profile: ${user.gender.label}$ageNote, skin tone ${tone.name} (${_colorHex(tone.color)}), $paletteLine Prioritise garment colours that flatter this skin tone.
+User profile: ${user.gender.label}$ageNote$bodyNote, skin tone ${tone.name} (${_colorHex(tone.color)}), $paletteLine Prioritise garment colours that flatter this skin tone.
 Current weather: $weatherLine
 User request: $requestText$dayLine
 
 Styling rules:
 - Use ONLY item IDs from the available wardrobe list below. Never invent IDs.
-- Match each slot's category: topId -> top, bottomId -> bottom, outerId -> outer, shoesId -> shoes, hatId -> hat.
-- Leave unused optional slots (outerId, hatId, etc.) as "".
+- Match each slot's category: topId -> top, bottomId -> bottom, outerId -> outer, shoesId -> shoes, hatId -> hat, accessoryId -> accessory.
+- Leave unused optional slots (outerId, hatId, accessoryId) as "".
 - Include an outerId ONLY if feels-like temperature is below 24°C, condition is Rain/Drizzle/Thunderstorm, or the user request explicitly asks for an outer/jacket/blazer/coat/cardigan/layering.
 - Avoid heavy coats/sweaters/hoodies when feels-like temperature is >= 30°C unless requested.
 - Follow the mood, colour, occasion, and season in the user request, and ensure harmonious colours.
-- Hat is optional.
+- Hat and accessory are optional.
 - Never repeat any exact outfit combination listed under Avoid: $avoidLines
 - message: 1 to 2 friendly sentences explaining why this outfit works (briefly mention the weather and skin tone flattery).
 
@@ -633,6 +637,7 @@ $wardrobeLines
             'outerId': {'type': 'STRING'},
             'shoesId': {'type': 'STRING'},
             'hatId': {'type': 'STRING'},
+            'accessoryId': {'type': 'STRING'},
             'message': {'type': 'STRING'},
           },
           'required': ['topId', 'bottomId', 'shoesId', 'message'],

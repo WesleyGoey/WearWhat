@@ -21,6 +21,7 @@ alter table public.profiles add column if not exists undertone text not null def
 create table if not exists public.clothing_items (
   id uuid primary key,
   user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  name text,
   category text not null,
   subtype text,
   pattern text not null default 'solid',
@@ -38,6 +39,7 @@ create table if not exists public.clothing_items (
 alter table public.clothing_items add column if not exists subtype text;
 alter table public.clothing_items add column if not exists pattern text not null default 'solid';
 alter table public.clothing_items add column if not exists style_tags text[] not null default '{}';
+alter table public.clothing_items add column if not exists name text;
 
 
 -- 3. Outfit. Kolom items berisi {"top": "<id baju>", "bottom": "<id baju>", ...}.
@@ -119,3 +121,8 @@ create policy "own clothes photos" on storage.objects
   for all to authenticated
   using (bucket_id = 'clothes' and (storage.foldername(name))[1] = auth.uid()::text)
   with check (bucket_id = 'clothes' and (storage.foldername(name))[1] = auth.uid()::text);
+
+
+-- Tinggi dan berat badan untuk saran outfit.
+alter table public.profiles add column if not exists height_cm int not null default 0;
+alter table public.profiles add column if not exists weight_kg int not null default 0;

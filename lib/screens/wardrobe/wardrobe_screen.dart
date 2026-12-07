@@ -24,6 +24,23 @@ class WardrobeScreen extends StatefulWidget {
 class _WardrobeScreenState extends State<WardrobeScreen> {
   int _tab = 0; // 0 Clothes, 1 Outfits
   ClothingCategory? _filter; // null = All
+  bool _searching = false;
+  String _query = '';
+  final _searchCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  void _toggleSearch() => setState(() {
+    _searching = !_searching;
+    if (!_searching) {
+      _searchCtrl.clear();
+      _query = '';
+    }
+  });
 
 
   @override
@@ -41,14 +58,42 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
                 children: [
                   Expanded(child: Text('Wardrobe', style: AppText.display(32))),
                   CircleIconButton(
-                    icon: Icons.search,
-                    tooltip: 'Search',
-                    onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Search is coming soon.')),
-                    ),
+                    icon: _searching ? Icons.close : Icons.search,
+                    tooltip: _searching ? 'Close search' : 'Search',
+                    onPressed: _toggleSearch,
                   ),
                 ],
               ),
+              if (_searching) ...[
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _searchCtrl,
+                  autofocus: true,
+                  cursorColor: AppColors.gold,
+                  style: AppText.body(15),
+                  onChanged: (v) => setState(() => _query = v),
+                  decoration: InputDecoration(
+                    hintText: 'Search clothes by name',
+                    hintStyle: AppText.body(15, color: AppColors.textTertiary),
+                    prefixIcon: const Icon(
+                      Icons.search,
+                      color: AppColors.textSecondary,
+                      size: 20,
+                    ),
+                    filled: true,
+                    fillColor: AppColors.bgElevated,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: AppColors.borderSubtle),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(color: AppColors.gold),
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               SegmentedTabs(
                 labels: const ['Clothes', 'Outfits'],
@@ -67,8 +112,10 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
 
   Widget _clothes() {
     final state = AppState.instance;
+    final q = _query.trim().toLowerCase();
     final list = state.items
         .where((i) => _filter == null || i.category == _filter)
+        .where((i) => q.isEmpty || i.displayName.toLowerCase().contains(q))
         .toList();
     final cooldown = list.where((i) => i.cooldown).length;
 

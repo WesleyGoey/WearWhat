@@ -49,7 +49,8 @@ class WardrobeRepository {
         e.code == '42703' ||
         msg.contains('subtype') ||
         msg.contains('pattern') ||
-        msg.contains('style_tags');
+        msg.contains('style_tags') ||
+        msg.contains('name');
   }
 
   /// Upload foto 2D PNG (atau JPEG) dulu (kalau ada), lalu simpan barisnya.

@@ -13,6 +13,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/buttons.dart';
 import '../../widgets/chips.dart';
 import '../../widgets/clothing_art.dart';
+import '../../widgets/app_text_field.dart';
 import '../../widgets/headers.dart';
 
 class AddClothesReviewScreen extends StatefulWidget {
@@ -33,6 +34,13 @@ class _AddClothesReviewScreenState extends State<AddClothesReviewScreen> {
   ];
 
   final _ai = AiService();
+  final _nameCtrl = TextEditingController();
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    super.dispose();
+  }
 
   Uint8List? _rawPhoto;
   Uint8List? _croppedPhoto;
@@ -159,6 +167,7 @@ class _AddClothesReviewScreenState extends State<AddClothesReviewScreen> {
   Future<void> _save() async {
     final state = AppState.instance;
     final category = _category;
+    final name = _nameCtrl.text.trim();
     final uploadPhoto = _useVectorOnly
         ? null
         : (_croppedPhoto ?? _rawPhoto);
@@ -167,6 +176,7 @@ class _AddClothesReviewScreenState extends State<AddClothesReviewScreen> {
       await state.addItem(
         ClothingItem(
           id: _itemId,
+          name: name.isEmpty ? null : name,
           category: category,
           subtype: _subtype,
           pattern: _pattern,
@@ -197,7 +207,11 @@ class _AddClothesReviewScreenState extends State<AddClothesReviewScreen> {
     state.setTab(1);
     Navigator.popUntil(context, ModalRoute.withName(Routes.main));
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('${category.label} saved to wardrobe.')),
+      SnackBar(
+        content: Text(
+          '${name.isEmpty ? category.label : name} saved to wardrobe.',
+        ),
+      ),
     );
   }
 
@@ -302,6 +316,21 @@ class _AddClothesReviewScreenState extends State<AddClothesReviewScreen> {
       title = 'Tag it yourself';
       subtitle =
           'GEMINI_API_KEY not set — pick category, colour, and season below.';
+    } else if (_aiCategory != null &&
+        (_category != _aiCategory ||
+            (_subtype?.label ?? _category.label) != _aiLabel)) {
+      // User mengganti hasil AI: jangan tampilkan lagi "AI DETECTED".
+      icon = Icons.edit_outlined;
+      eyebrow = 'CHANGED BY YOU';
+      title = _subtype?.label ?? _category.label;
+      final pct = _confidence == null
+          ? ''
+          : ' (${(_confidence! * 100).round()}%)';
+      subtitle = 'AI suggested $_aiLabel$pct. Your choice will be saved.';
+      if (_category != _aiCategory) {
+        subtitle = '$subtitle\nTap Re-detect to cut out this '
+            '${_category.label.toLowerCase()} from the photo.';
+      }
     } else if (_confidence != null && _confidence! < 0.6) {
       icon = Icons.help_outline;
       eyebrow = 'LOW CONFIDENCE · ${(_confidence! * 100).round()}%';
@@ -322,10 +351,6 @@ class _AddClothesReviewScreenState extends State<AddClothesReviewScreen> {
       eyebrow = 'MANUAL TAG';
       title = 'Tag it yourself';
       subtitle = 'Pick the category, colour, and season below.';
-    }
-    if (_aiCategory != null && _category != _aiCategory && !_analyzing) {
-      subtitle =
-          '$subtitle\nYou changed the category. Tap Re-detect to cut out this item.';
     }
 
     return Container(
@@ -466,6 +491,13 @@ class _AddClothesReviewScreenState extends State<AddClothesReviewScreen> {
                   ),
                   const SizedBox(height: 16),
                   _buildStatusBanner(),
+                  const SizedBox(height: 20),
+                  AppTextField(
+                    label: 'Name',
+                    controller: _nameCtrl,
+                    hint: 'e.g. White ${_subtype?.label ?? _category.label}',
+                    icon: Icons.label_outline,
+                  ),
                   const SizedBox(height: 20),
                   Text(
                     'Category',

@@ -106,6 +106,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     AppTextField(
                       label: 'Password',
                       controller: _password,
+                      hint: 'At least 8 characters',
                       icon: Icons.lock_outline,
                       obscure: true,
                     ),
@@ -113,6 +114,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     AppTextField(
                       label: 'Confirm Password',
                       controller: _confirm,
+                      hint: 'Re-enter your password',
                       icon: Icons.lock_outline,
                       obscure: true,
                     ),
@@ -166,28 +168,6 @@ class _SignupScreenState extends State<SignupScreen> {
                       onPressed: (_loading || _googleLoading)
                           ? null
                           : _signUpWithGoogle,
-                    ),
-                    const SizedBox(height: 16),
-                    Text.rich(
-                      TextSpan(
-                        style: AppText.body(11, color: AppColors.textTertiary),
-                        children: [
-                          const TextSpan(
-                            text: 'By signing up, you agree to the ',
-                          ),
-                          TextSpan(
-                            text: 'Terms of Service',
-                            style: AppText.body(11, color: AppColors.gold),
-                          ),
-                          const TextSpan(text: ' and '),
-                          TextSpan(
-                            text: 'Privacy Policy',
-                            style: AppText.body(11, color: AppColors.gold),
-                          ),
-                          const TextSpan(text: '.'),
-                        ],
-                      ),
-                      textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 32),
                     Row(

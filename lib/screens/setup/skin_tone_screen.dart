@@ -93,6 +93,8 @@ class _SkinToneScreenState extends State<SkinToneScreen> {
         gender: u.gender,
         skinTone: _tone,
         undertone: _undertone,
+        heightCm: u.heightCm,
+        weightKg: u.weightKg,
       ),
     );
     state.finishOnboarding();

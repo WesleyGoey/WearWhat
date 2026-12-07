@@ -117,12 +117,6 @@ class WelcomeScreen extends StatelessWidget {
                   label: 'Log In',
                   onPressed: () => Navigator.pushNamed(context, Routes.login),
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  'By continuing, you agree to our Terms & Privacy Policy.',
-                  textAlign: TextAlign.center,
-                  style: AppText.body(11, color: AppColors.textTertiary),
-                ),
                 const SizedBox(height: 12),
               ],
             ),

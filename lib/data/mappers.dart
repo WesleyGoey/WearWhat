@@ -25,6 +25,7 @@ T _enumByName<T extends Enum>(List<T> values, String name, T fallback) =>
 
 Map<String, dynamic> itemToRow(ClothingItem i) => {
   'id': i.id,
+  'name': i.name,
   'category': i.category.name,
   'subtype': i.subtype?.name,
   'pattern': i.pattern.name,
@@ -53,6 +54,7 @@ Map<String, dynamic> itemToLegacyRow(ClothingItem i) => {
 
 ClothingItem itemFromRow(Map<String, dynamic> r) => ClothingItem(
   id: r['id'] as String,
+  name: r['name'] as String?,
   category: _enumByName(
     ClothingCategory.values,
     r['category'] as String,
@@ -110,6 +112,8 @@ Map<String, dynamic> profileToRow(String userId, UserProfile u) => {
   'gender': u.gender.name,
   'skin_tone': u.skinTone,
   'undertone': u.undertone.name,
+  'height_cm': u.heightCm,
+  'weight_kg': u.weightKg,
   'updated_at': DateTime.now().toUtc().toIso8601String(),
 };
 
@@ -121,4 +125,6 @@ UserProfile profileFromRow(Map<String, dynamic> r) => UserProfile(
   gender: _enumByName(Gender.values, r['gender'] as String, Gender.male),
   skinTone: (r['skin_tone'] as num?)?.toInt() ?? 2,
   undertone: Undertone.fromName(r['undertone'] as String?),
+  heightCm: (r['height_cm'] as num?)?.toInt() ?? 0,
+  weightKg: (r['weight_kg'] as num?)?.toInt() ?? 0,
 );

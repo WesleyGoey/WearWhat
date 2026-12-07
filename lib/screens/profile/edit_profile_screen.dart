@@ -25,6 +25,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final _user = AppState.instance.user;
   late final _name = TextEditingController(text: _user.name);
   late final _age = TextEditingController(text: '${_user.age}');
+  late final _height = TextEditingController(
+    text: _user.heightCm > 0 ? '${_user.heightCm}' : '',
+  );
+  late final _weight = TextEditingController(
+    text: _user.weightKg > 0 ? '${_user.weightKg}' : '',
+  );
   late Gender _gender = _user.gender;
   late int _tone = _user.skinTone;
   late Undertone _undertone = _user.undertone;
@@ -34,6 +40,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   void dispose() {
     _name.dispose();
     _age.dispose();
+    _height.dispose();
+    _weight.dispose();
     super.dispose();
   }
 
@@ -46,6 +54,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       );
       return;
     }
+    final height = int.tryParse(_height.text);
+    final weight = int.tryParse(_weight.text);
+    if (height == null || height < 50 || height > 250 ||
+        weight == null || weight < 20 || weight > 300) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Fill in a valid height (cm) and weight (kg).'),
+        ),
+      );
+      return;
+    }
     AppState.instance.updateUser(
       UserProfile(
         name: _name.text.trim(),
@@ -53,6 +72,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         gender: _gender,
         skinTone: _tone,
         undertone: _undertone,
+        heightCm: height,
+        weightKg: weight,
       ),
     );
     Navigator.pop(context);
@@ -130,6 +151,28 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     label: 'Age',
                     controller: _age,
                     keyboardType: TextInputType.number,
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppTextField(
+                          label: 'Height (cm)',
+                          controller: _height,
+                          hint: '170',
+                          keyboardType: TextInputType.number,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: AppTextField(
+                          label: 'Weight (kg)',
+                          controller: _weight,
+                          hint: '60',
+                          keyboardType: TextInputType.number,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 14),
                   Text(
