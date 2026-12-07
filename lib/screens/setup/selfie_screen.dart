@@ -27,9 +27,7 @@ class _SelfieScreenState extends State<SelfieScreen> {
 
 
   /// Ambil selfie dari pratinjau kamera depan (atau pilih dari galeri),
-  /// lalu lanjut ke langkah berikutnya.
-  // shortcut: foto tidak disimpan; skin tone tetap dipilih manual sampai
-  // AI skin tone (S3) ada.
+  /// lalu lanjut ke analisis skin tone (foto tidak pernah disimpan).
   Future<void> _capture({bool gallery = false}) async {
     try {
       Uint8List? bytes;
@@ -44,7 +42,7 @@ class _SelfieScreenState extends State<SelfieScreen> {
         bytes = await _camera.currentState?.takePicture();
       }
       if (bytes == null || !mounted) return; // batal atau kamera belum siap
-      _done();
+      await _done(bytes);
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -54,14 +52,22 @@ class _SelfieScreenState extends State<SelfieScreen> {
   }
 
 
-  void _done() {
+  Future<void> _done(Uint8List photo) async {
     final args = ModalRoute.of(context)?.settings.arguments;
     if (args is Map && args['retake'] == true) {
-      final messenger = ScaffoldMessenger.of(context);
-      Navigator.pop(context);
-      messenger.showSnackBar(const SnackBar(content: Text('Selfie updated.')));
+      final tone = await Navigator.pushNamed<Object?>(
+        context,
+        Routes.skinTone,
+        arguments: {'photo': photo, 'retake': true},
+      );
+      if (!mounted) return;
+      Navigator.pop(context, tone);
     } else {
-      Navigator.pushNamed(context, Routes.skinTone);
+      await Navigator.pushNamed(
+        context,
+        Routes.skinTone,
+        arguments: {'photo': photo},
+      );
     }
   }
 

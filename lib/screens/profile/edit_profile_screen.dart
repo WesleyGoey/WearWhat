@@ -90,11 +90,24 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                   Center(
                     child: TextButton(
-                      onPressed: () => Navigator.pushNamed(
-                        context,
-                        Routes.selfie,
-                        arguments: {'retake': true},
-                      ),
+                      onPressed: () async {
+                        final tone = await Navigator.pushNamed<Object?>(
+                          context,
+                          Routes.selfie,
+                          arguments: {'retake': true},
+                        );
+                        if (!context.mounted) return;
+                        if (tone is int) {
+                          setState(() => _tone = tone);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Skin tone updated — tap Save to keep it.',
+                              ),
+                            ),
+                          );
+                        }
+                      },
                       child: Text(
                         'Retake selfie',
                         style: AppText.body(

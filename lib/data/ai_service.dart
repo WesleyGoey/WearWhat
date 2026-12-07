@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'ai_config.dart';
 import 'image_processor.dart';
 import 'models.dart';
+import 'weather_service.dart';
 
 /// Error yang ramah pengguna dari layanan AI.
 class AiException implements Exception {
@@ -32,6 +33,7 @@ class ClothingAnalysis {
     required this.garmentDescription,
     required this.confidence,
     required this.isClothing,
+    this.isWorn = false,
     this.box2d,
   });
 
@@ -45,11 +47,41 @@ class ClothingAnalysis {
   final double confidence;
   final bool isClothing;
 
+  /// True kalau baju sedang dipakai orang (bukan diletakkan datar).
+  final bool isWorn;
+
   /// Bounding box `[ymin, xmin, ymax, xmax]` dalam skala 0..1000.
   final List<int>? box2d;
 }
 
-ClothingAnalysis parseClothingAnalysis(String jsonText) {
+/// Hasil analisis skin tone dari selfie (foto wajah tidak pernah disimpan).
+class SkinToneAnalysis {
+  const SkinToneAnalysis({
+    required this.faceFound,
+    required this.toneIndex,
+    required this.undertone,
+    required this.flatteringColors,
+    required this.note,
+    required this.confidence,
+  });
+
+  final bool faceFound;
+  final int toneIndex; // Index 0..5 ke skinTones
+  final String undertone; // warm | cool | neutral
+  final List<String> flatteringColors; // maksimal 5 nama warna
+  final String note;
+  final double confidence;
+}
+
+/// Rekomendasi outfit terpersonalisasi dari AI Stylist.
+class OutfitSuggestion {
+  const OutfitSuggestion({required this.items, required this.message});
+
+  final Map<ClothingCategory, String> items;
+  final String message;
+}
+
+Map<String, dynamic> _decodeJsonObject(String jsonText) {
   var cleaned = jsonText.trim();
   if (cleaned.startsWith('```')) {
     cleaned = cleaned
@@ -62,6 +94,19 @@ ClothingAnalysis parseClothingAnalysis(String jsonText) {
   if (decoded is! Map<String, dynamic>) {
     throw AiException('Invalid AI JSON structure.');
   }
+  return decoded;
+}
+
+String _colorHex(Color color) {
+  final rgb = (color.toARGB32() & 0xFFFFFF)
+      .toRadixString(16)
+      .padLeft(6, '0')
+      .toUpperCase();
+  return '#$rgb';
+}
+
+ClothingAnalysis parseClothingAnalysis(String jsonText) {
+  final decoded = _decodeJsonObject(jsonText);
 
   final rawCat = (decoded['category'] as String? ?? '').trim().toLowerCase();
   final category =
@@ -111,6 +156,7 @@ ClothingAnalysis parseClothingAnalysis(String jsonText) {
       (rawConf is num ? rawConf.toDouble() : 0.7).clamp(0.0, 1.0);
   final isClothing =
       decoded['isClothing'] is bool ? decoded['isClothing'] as bool : true;
+  final isWorn = decoded['isWorn'] is bool ? decoded['isWorn'] as bool : false;
 
   List<int>? box2d;
   final rawBox = decoded['box2d'];
@@ -134,6 +180,7 @@ ClothingAnalysis parseClothingAnalysis(String jsonText) {
     garmentDescription: desc,
     confidence: confidence,
     isClothing: isClothing,
+    isWorn: isWorn,
     box2d: box2d,
   );
 }
@@ -147,6 +194,96 @@ Color _parseHexColor(String? raw) {
     if (value != null) return Color(value);
   }
   return const Color(0xFF4A4A4A);
+}
+
+SkinToneAnalysis parseSkinToneAnalysis(String jsonText) {
+  final decoded = _decodeJsonObject(jsonText);
+
+  final faceFound =
+      decoded['faceFound'] is bool ? decoded['faceFound'] as bool : true;
+  final rawTone = decoded['toneIndex'];
+  final toneIndex =
+      (rawTone is num ? rawTone.round() : 2).clamp(0, skinTones.length - 1);
+
+  final rawUndertone = (decoded['undertone'] as String? ?? '')
+      .trim()
+      .toLowerCase();
+  final undertone = switch (rawUndertone) {
+    'warm' || 'cool' || 'neutral' => rawUndertone,
+    _ => 'neutral',
+  };
+
+  final flatteringColors = <String>[];
+  final rawColors = decoded['flatteringColors'];
+  if (rawColors is List) {
+    for (final c in rawColors) {
+      if (c is String && c.trim().isNotEmpty) {
+        flatteringColors.add(c.trim());
+      }
+      if (flatteringColors.length >= 5) break;
+    }
+  }
+
+  final note = (decoded['note'] as String? ?? '').trim();
+  final rawConf = decoded['confidence'];
+  final confidence =
+      (rawConf is num ? rawConf.toDouble() : 0.7).clamp(0.0, 1.0);
+
+  return SkinToneAnalysis(
+    faceFound: faceFound,
+    toneIndex: toneIndex,
+    undertone: undertone,
+    flatteringColors: flatteringColors,
+    note: note,
+    confidence: confidence,
+  );
+}
+
+OutfitSuggestion parseOutfitSuggestion(
+  String jsonText,
+  List<ClothingItem> wardrobe,
+) {
+  final decoded = _decodeJsonObject(jsonText);
+  final byId = {for (final item in wardrobe) item.id: item};
+
+  const slotKeys = {
+    ClothingCategory.top: 'topId',
+    ClothingCategory.bottom: 'bottomId',
+    ClothingCategory.outer: 'outerId',
+    ClothingCategory.shoes: 'shoesId',
+    ClothingCategory.hat: 'hatId',
+  };
+
+  final items = <ClothingCategory, String>{};
+  for (final entry in slotKeys.entries) {
+    final rawId = decoded[entry.value];
+    if (rawId is! String) continue;
+    final id = rawId.trim();
+    if (id.isEmpty) continue;
+    final candidate = byId[id];
+    if (candidate == null ||
+        candidate.category != entry.key ||
+        candidate.cooldown) {
+      continue;
+    }
+    items[entry.key] = candidate.id;
+  }
+
+  final hasCoreGarment =
+      items.containsKey(ClothingCategory.top) ||
+      items.containsKey(ClothingCategory.bottom);
+  if (!hasCoreGarment || items.length < 2) {
+    throw AiException(
+      'AI could not build a valid outfit from your wardrobe.',
+    );
+  }
+
+  final rawMessage = (decoded['message'] as String? ?? '').trim();
+  final message = rawMessage.isEmpty
+      ? 'Here is an outfit picked for your wardrobe, weather, and skin tone.'
+      : rawMessage;
+
+  return OutfitSuggestion(items: items, message: message);
 }
 
 /// Layanan AI (sementara memanggil Gemini REST API langsung dari tahap dev;
@@ -230,6 +367,7 @@ $focusHint
 
 Return strict JSON matching the schema:
 - isClothing: false only if there is no clothing/footwear/hat at all in the image.
+- isWorn: true if the garment is being worn by a person; false if it is laid flat, hung, or shown alone.
 - category: one of top, bottom, outer, shoes, hat.
 - subtype: closest match from [tshirt, shirt, polo, hoodie, sweater, tankTop, blouse, jeans, trousers, shorts, skirt, jacket, blazer, cardigan, coat, sneakers, loafers, boots, sandals, cap, beanie, bucketHat].
 - color: hex #RRGGBB representing the TRUE base fabric color of the target garment ONLY (ignore skin, hands, room background, and warm/cool lighting cast).
@@ -263,6 +401,7 @@ Return strict JSON matching the schema:
           'type': 'OBJECT',
           'properties': {
             'isClothing': {'type': 'BOOLEAN'},
+            'isWorn': {'type': 'BOOLEAN'},
             'category': {
               'type': 'STRING',
               'enum': [for (final c in ClothingCategory.values) c.name],
@@ -316,6 +455,180 @@ Return strict JSON matching the schema:
       throw AiException('Gemini returned an empty analysis.');
     }
     return parseClothingAnalysis(text);
+  }
+
+  /// Langkah 2: Deteksi skin tone & undertone dari selfie (tidak menyimpan foto wajah).
+  Future<SkinToneAnalysis> detectSkinTone(Uint8List selfie) async {
+    _ensureConfigured();
+    final prepared = await compute(preparePhotoForAiTask, selfie);
+
+    final paletteLines = [
+      for (var i = 0; i < skinTones.length; i++)
+        '$i: ${skinTones[i].name} (${_colorHex(skinTones[i].color)})',
+    ].join(', ');
+
+    final prompt = '''
+You are a personal colour analyst for WearWhat.
+Examine the person's facial skin (cheeks and forehead, correcting for warm indoor or cool shadow lighting cast) and match it to the closest skin tone index:
+$paletteLines
+
+Return strict JSON matching the schema:
+- faceFound: false only if no human face is clearly visible.
+- toneIndex: closest integer 0..5 from the palette above.
+- undertone: one of warm, cool, neutral.
+- flatteringColors: 3 to 5 clothing colour names (e.g. "olive", "cream", "navy", "terracotta") that flatter this skin tone and undertone.
+- note: 1 short, friendly sentence explaining why this tone and those colours suit them.
+- confidence: 0.0 to 1.0.
+''';
+
+    final body = {
+      'contents': [
+        {
+          'parts': [
+            {'text': prompt},
+            {
+              'inlineData': {
+                'mimeType': 'image/jpeg',
+                'data': base64Encode(prepared),
+              },
+            },
+          ],
+        },
+      ],
+      'generationConfig': {
+        'temperature': 0.2,
+        'thinkingConfig': {'thinkingBudget': 0},
+        'responseMimeType': 'application/json',
+        'responseSchema': {
+          'type': 'OBJECT',
+          'properties': {
+            'faceFound': {'type': 'BOOLEAN'},
+            'toneIndex': {'type': 'INTEGER'},
+            'undertone': {
+              'type': 'STRING',
+              'enum': ['warm', 'cool', 'neutral'],
+            },
+            'flatteringColors': {
+              'type': 'ARRAY',
+              'items': {'type': 'STRING'},
+            },
+            'note': {'type': 'STRING'},
+            'confidence': {'type': 'NUMBER'},
+          },
+          'required': ['faceFound', 'toneIndex', 'undertone', 'note'],
+        },
+      },
+    };
+
+    final res = await _postWithFallback(body);
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    final text = _extractText(decoded);
+    if (text == null || text.isEmpty) {
+      throw AiException('Gemini returned an empty skin tone analysis.');
+    }
+    return parseSkinToneAnalysis(text);
+  }
+
+  /// Langkah 3: Rekomendasi outfit terpersonalisasi berdasarkan lemari, cuaca, skin tone, dan prompt user.
+  Future<OutfitSuggestion> suggestOutfit({
+    required List<ClothingItem> wardrobe,
+    required UserProfile user,
+    CurrentWeather? weather,
+    String request = '',
+    List<Set<String>> avoid = const [],
+  }) async {
+    _ensureConfigured();
+    final available = wardrobe.where((i) => !i.cooldown).toList();
+    if (available.isEmpty) {
+      throw AiException(
+        'No available clothes (all items are currently on laundry cooldown).',
+      );
+    }
+
+    final tone = skinTones[user.skinTone.clamp(0, skinTones.length - 1)];
+    final ageNote = user.age > 0 ? ', age ${user.age}' : '';
+    final weatherLine = weather == null
+        ? 'unknown'
+        : '${weather.temperature.round()}°C, feels ${weather.feelsLike.round()}°C, '
+              '${weather.description} (${weather.condition}) in ${weather.city}';
+
+    final wardrobeLines = [
+      for (final item in available)
+        '${item.id} | ${item.category.name} | ${item.subtype?.name ?? '-'} | '
+            '${_colorHex(item.color)} | ${item.pattern.name} | '
+            '${item.styleTags.isEmpty ? '-' : item.styleTags.join(',')} | '
+            '${item.seasons.isEmpty ? '-' : [for (final s in item.seasons) s.name].join(',')}',
+    ].join('\n');
+
+    final avoidLines = avoid.isEmpty
+        ? 'none'
+        : [
+            for (final combo in avoid)
+              (combo.toList()..sort()).join(', '),
+          ].join(' ; ');
+
+    final requestText = request.trim().isEmpty
+        ? 'no specific request — pick a great everyday look'
+        : request.trim();
+
+    final prompt = '''
+You are the personal AI wardrobe stylist for WearWhat.
+User profile: ${user.gender.label}$ageNote, skin tone ${tone.name} (${_colorHex(tone.color)}). Prioritise garment colours that flatter this skin tone.
+Current weather: $weatherLine
+User request: $requestText
+
+Styling rules:
+- Use ONLY item IDs from the available wardrobe list below. Never invent IDs.
+- Match each slot's category: topId -> top, bottomId -> bottom, outerId -> outer, shoesId -> shoes, hatId -> hat.
+- Leave unused optional slots (outerId, hatId, etc.) as "".
+- Include an outerId ONLY if feels-like temperature is below 24°C, condition is Rain/Drizzle/Thunderstorm, or the user request explicitly asks for an outer/jacket/blazer/coat/cardigan/layering.
+- Avoid heavy coats/sweaters/hoodies when feels-like temperature is >= 30°C unless requested.
+- Follow the mood, colour, occasion, and season in the user request, and ensure harmonious colours.
+- Hat is optional.
+- Never repeat any exact outfit combination listed under Avoid: $avoidLines
+- message: 1 to 2 friendly sentences explaining why this outfit works (briefly mention the weather and skin tone flattery).
+
+Available wardrobe (id | category | subtype | color | pattern | styles | seasons):
+$wardrobeLines
+''';
+
+    final body = {
+      'contents': [
+        {
+          'parts': [
+            {'text': prompt},
+          ],
+        },
+      ],
+      'generationConfig': {
+        'temperature': 0.9,
+        'thinkingConfig': {'thinkingBudget': 0},
+        'responseMimeType': 'application/json',
+        'responseSchema': {
+          'type': 'OBJECT',
+          'properties': {
+            'topId': {'type': 'STRING'},
+            'bottomId': {'type': 'STRING'},
+            'outerId': {'type': 'STRING'},
+            'shoesId': {'type': 'STRING'},
+            'hatId': {'type': 'STRING'},
+            'message': {'type': 'STRING'},
+          },
+          'required': ['topId', 'bottomId', 'shoesId', 'message'],
+        },
+      },
+    };
+
+    final res = await _postWithFallback(
+      body,
+      perModelTimeout: const Duration(seconds: 20),
+    );
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    final text = _extractText(decoded);
+    if (text == null || text.isEmpty) {
+      throw AiException('Gemini returned an empty outfit suggestion.');
+    }
+    return parseOutfitSuggestion(text, wardrobe);
   }
 
   static String? _extractText(Map<String, dynamic> decoded) {

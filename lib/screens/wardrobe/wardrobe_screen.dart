@@ -165,7 +165,7 @@ class _WardrobeScreenState extends State<WardrobeScreen> {
               crossAxisCount: 3,
               mainAxisSpacing: 14,
               crossAxisSpacing: 10,
-              childAspectRatio: .74,
+              childAspectRatio: .72,
             ),
             itemCount: list.length,
             itemBuilder: (context, i) {

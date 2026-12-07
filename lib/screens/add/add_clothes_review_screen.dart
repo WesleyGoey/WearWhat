@@ -55,6 +55,8 @@ class _AddClothesReviewScreenState extends State<AddClothesReviewScreen> {
 
   String? _garmentDescription;
   double? _confidence;
+  ClothingCategory? _aiCategory; // hasil AI; tidak ikut berubah saat user mengedit
+  String? _aiLabel;
   bool _analyzing = false;
   bool _showRaw = false;
   bool _useVectorOnly = false;
@@ -103,7 +105,11 @@ class _AddClothesReviewScreenState extends State<AddClothesReviewScreen> {
       // Baju saja (PNG transparan) kalau bisa; kalau tidak, potongan kotak.
       Uint8List? cutout;
       if (analysis.isClothing) {
-        cutout = await cutoutGarment(photo, analysis.category);
+        cutout = await cutoutGarment(
+          photo,
+          analysis.category,
+          worn: analysis.isWorn,
+        );
         if (!mounted || runId != _pipelineRunId) return;
       }
       var cropped = cutout;
@@ -125,6 +131,8 @@ class _AddClothesReviewScreenState extends State<AddClothesReviewScreen> {
         _seasons = {...analysis.seasons};
         _garmentDescription = analysis.garmentDescription;
         _confidence = analysis.confidence;
+        _aiCategory = analysis.category;
+        _aiLabel = analysis.subtype?.label ?? analysis.category.label;
         _croppedPhoto = cropped;
         _imageNote = null;
         _showRaw = false;
@@ -319,7 +327,7 @@ class _AddClothesReviewScreenState extends State<AddClothesReviewScreen> {
     } else if (_confidence != null) {
       icon = Icons.auto_awesome;
       eyebrow = 'AI DETECTED · ${(_confidence! * 100).round()}%';
-      title = _subtype?.label ?? _category.label;
+      title = _aiLabel ?? _category.label;
       final desc = (_garmentDescription != null && _garmentDescription!.isNotEmpty)
           ? _garmentDescription!
           : 'Review and adjust any tag below before saving.';
@@ -328,6 +336,10 @@ class _AddClothesReviewScreenState extends State<AddClothesReviewScreen> {
       eyebrow = 'MANUAL TAG';
       title = 'Tag it yourself';
       subtitle = 'Pick the category, colour, and season below.';
+    }
+    if (_aiCategory != null && _category != _aiCategory && !_analyzing) {
+      subtitle =
+          '$subtitle\nYou changed the category. Tap Re-detect to cut out this item.';
     }
 
     return Container(

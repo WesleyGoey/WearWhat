@@ -4,6 +4,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 
+import '../../data/ai_config.dart';
+import '../../data/ai_service.dart';
 import '../../data/app_state.dart';
 import '../../data/models.dart';
 import '../../theme/app_colors.dart';
@@ -30,14 +32,28 @@ class AddOutfitScreen extends StatefulWidget {
 
 class _AddOutfitScreenState extends State<AddOutfitScreen> {
   final _state = AppState.instance;
+  final _ai = AiService();
   final _prompt = TextEditingController();
   final _rng = Random();
   final Map<ClothingCategory, String> _selected = {};
+  final List<Set<String>> _history = [];
   ClothingCategory _tab = ClothingCategory.top;
   String? _aiMessage;
+  String _lastRequest = '';
   Outfit? _editing;
   DateTime? _date;
   bool _loaded = false;
+  bool _generating = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_state.weather == null && !_state.weatherLoading) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _state.refreshWeather(),
+      );
+    }
+  }
 
 
   @override
@@ -68,29 +84,81 @@ class _AddOutfitScreenState extends State<AddOutfitScreen> {
   ];
 
 
-  // shortcut: "AI" masih memilih acak item yang tidak cooldown; ganti dengan AI rekomendasi (S3-04).
-  void _generate() {
+  Future<void> _generate() async {
+    if (_generating) return;
     FocusScope.of(context).unfocus();
+    final request = _prompt.text.trim();
+    if (request != _lastRequest) {
+      _history.clear();
+      _lastRequest = request;
+    }
+
     setState(() {
-      _selected.clear();
-      for (final c in [
-        ClothingCategory.top,
-        ClothingCategory.bottom,
-        ClothingCategory.shoes,
-        if (_rng.nextBool()) ClothingCategory.hat,
-      ]) {
-        final options = _state.items
-            .where((i) => i.category == c && !i.cooldown)
-            .toList();
-        if (options.isNotEmpty) {
-          _selected[c] = options[_rng.nextInt(options.length)].id;
-        }
-      }
-      final mood = _prompt.text.trim();
-      _aiMessage = mood.isEmpty
-          ? "Here's a breezy look for a sunny 29° day."
-          : "Here's a look for '$mood'.";
+      _generating = true;
+      _aiMessage = 'Styling your look…';
     });
+
+    try {
+      if (AiConfig.isGeminiConfigured) {
+        final suggestion = await _ai.suggestOutfit(
+          wardrobe: _state.items,
+          user: _state.user,
+          weather: _state.weather,
+          request: request,
+          avoid: _history,
+        );
+        if (!mounted) return;
+        setState(() {
+          _selected
+            ..clear()
+            ..addAll(suggestion.items);
+          _history.add(suggestion.items.values.toSet());
+          _aiMessage = suggestion.message;
+        });
+        return;
+      }
+      if (!mounted) return;
+      setState(() {
+        _randomPick();
+        _aiMessage = 'AI stylist unavailable — here is a quick random pick.';
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _randomPick();
+        _aiMessage = 'AI stylist unavailable — here is a quick random pick.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _generating = false);
+      }
+    }
+  }
+
+  void _randomPick() {
+    final w = _state.weather;
+    final cond = w?.condition.toLowerCase();
+    final needOuter =
+        w != null &&
+        (w.feelsLike < 24 ||
+            cond == 'rain' ||
+            cond == 'drizzle' ||
+            cond == 'thunderstorm');
+    _selected.clear();
+    for (final c in [
+      ClothingCategory.top,
+      ClothingCategory.bottom,
+      if (needOuter) ClothingCategory.outer,
+      ClothingCategory.shoes,
+      if (_rng.nextBool()) ClothingCategory.hat,
+    ]) {
+      final options = _state.items
+          .where((i) => i.category == c && !i.cooldown)
+          .toList();
+      if (options.isNotEmpty) {
+        _selected[c] = options[_rng.nextInt(options.length)].id;
+      }
+    }
   }
 
 
@@ -152,7 +220,30 @@ class _AddOutfitScreenState extends State<AddOutfitScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                 children: [
-                  _PromptField(controller: _prompt, onSend: _generate),
+                  _PromptField(
+                    controller: _prompt,
+                    loading: _generating,
+                    onSend: _generate,
+                  ),
+                  const SizedBox(height: 8),
+                  ListenableBuilder(
+                    listenable: _state,
+                    builder: (context, _) {
+                      final w = _state.weather;
+                      final weatherText = w != null
+                          ? '${w.temperature.round()}° ${w.description}'
+                          : 'Weather unavailable';
+                      final toneIdx = _state.user.skinTone.clamp(
+                        0,
+                        skinTones.length - 1,
+                      );
+                      final toneName = skinTones[toneIdx].name;
+                      return Text(
+                        '$weatherText · $toneName skin tone',
+                        style: AppText.body(12, color: AppColors.textTertiary),
+                      );
+                    },
+                  ),
                   if (_aiMessage != null) ...[
                     const SizedBox(height: 10),
                     Row(
@@ -248,7 +339,7 @@ class _AddOutfitScreenState extends State<AddOutfitScreen> {
                         icon: Icons.refresh,
                         height: 42,
                         expand: false,
-                        onPressed: _generate,
+                        onPressed: _generating ? null : _generate,
                       ),
                       const SizedBox(width: 12),
                       Text(
@@ -312,12 +403,15 @@ class _AddOutfitScreenState extends State<AddOutfitScreen> {
 
 
 class _PromptField extends StatelessWidget {
-  const _PromptField({required this.controller, required this.onSend});
-
+  const _PromptField({
+    required this.controller,
+    required this.onSend,
+    this.loading = false,
+  });
 
   final TextEditingController controller;
   final VoidCallback onSend;
-
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
@@ -335,7 +429,7 @@ class _PromptField extends StatelessWidget {
           Expanded(
             child: TextField(
               controller: controller,
-              onSubmitted: (_) => onSend(),
+              onSubmitted: loading ? null : (_) => onSend(),
               cursorColor: AppColors.gold,
               style: AppText.body(14),
               decoration: InputDecoration(
@@ -347,9 +441,18 @@ class _PromptField extends StatelessWidget {
           ),
           IconButton(
             tooltip: 'Generate',
-            onPressed: onSend,
+            onPressed: loading ? null : onSend,
             style: IconButton.styleFrom(backgroundColor: AppColors.gold),
-            icon: const Icon(Icons.send, color: AppColors.bgBase, size: 18),
+            icon: loading
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.bgBase,
+                    ),
+                  )
+                : const Icon(Icons.send, color: AppColors.bgBase, size: 18),
           ),
         ],
       ),

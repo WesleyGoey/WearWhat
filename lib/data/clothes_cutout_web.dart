@@ -14,8 +14,9 @@ external JSPromise<JSUint8Array?> _cutoutClothes(
 /// PNG transparan berisi baju saja, atau null kalau tidak ketemu / gagal.
 Future<Uint8List?> cutoutGarment(
   Uint8List photo,
-  ClothingCategory category,
-) async {
+  ClothingCategory category, {
+  required bool worn,
+}) async {
   final labels = switch (category) {
     ClothingCategory.top => 'Upper-clothes,Dress',
     ClothingCategory.outer => 'Upper-clothes',
