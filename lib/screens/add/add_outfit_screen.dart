@@ -151,6 +151,7 @@ class _AddOutfitScreenState extends State<AddOutfitScreen> {
       if (needOuter) ClothingCategory.outer,
       ClothingCategory.shoes,
       if (_rng.nextBool()) ClothingCategory.hat,
+      if (_rng.nextBool()) ClothingCategory.accessory,
     ]) {
       final options = _state.items
           .where((i) => i.category == c && !i.cooldown)

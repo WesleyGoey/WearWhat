@@ -102,3 +102,8 @@ create policy "own clothes photos" on storage.objects
   for all to authenticated
   using (bucket_id = 'clothes' and (storage.foldername(name))[1] = auth.uid()::text)
   with check (bucket_id = 'clothes' and (storage.foldername(name))[1] = auth.uid()::text);
+
+
+-- Tinggi dan berat badan untuk saran outfit.
+alter table public.profiles add column if not exists height_cm int not null default 0;
+alter table public.profiles add column if not exists weight_kg int not null default 0;

@@ -111,6 +111,8 @@ Map<String, dynamic> profileToRow(String userId, UserProfile u) => {
   'age': u.age,
   'gender': u.gender.name,
   'skin_tone': u.skinTone,
+  'height_cm': u.heightCm,
+  'weight_kg': u.weightKg,
   'updated_at': DateTime.now().toUtc().toIso8601String(),
 };
 
@@ -120,4 +122,6 @@ UserProfile profileFromRow(Map<String, dynamic> r) => UserProfile(
   age: (r['age'] as num?)?.toInt() ?? 0,
   gender: _enumByName(Gender.values, r['gender'] as String, Gender.male),
   skinTone: (r['skin_tone'] as num?)?.toInt() ?? 2,
+  heightCm: (r['height_cm'] as num?)?.toInt() ?? 0,
+  weightKg: (r['weight_kg'] as num?)?.toInt() ?? 0,
 );

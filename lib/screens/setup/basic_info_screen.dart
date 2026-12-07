@@ -25,6 +25,8 @@ class BasicInfoScreen extends StatefulWidget {
 class _BasicInfoScreenState extends State<BasicInfoScreen> {
   final _name = TextEditingController();
   final _age = TextEditingController();
+  final _height = TextEditingController();
+  final _weight = TextEditingController();
   Gender _gender = Gender.male;
 
 
@@ -42,6 +44,8 @@ class _BasicInfoScreenState extends State<BasicInfoScreen> {
   void dispose() {
     _name.dispose();
     _age.dispose();
+    _height.dispose();
+    _weight.dispose();
     super.dispose();
   }
 
@@ -54,6 +58,17 @@ class _BasicInfoScreenState extends State<BasicInfoScreen> {
       );
       return;
     }
+    final height = int.tryParse(_height.text);
+    final weight = int.tryParse(_weight.text);
+    if (height == null || height < 50 || height > 250 ||
+        weight == null || weight < 20 || weight > 300) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Fill in a valid height (cm) and weight (kg).'),
+        ),
+      );
+      return;
+    }
     final state = AppState.instance;
     state.updateUser(
       UserProfile(
@@ -61,6 +76,8 @@ class _BasicInfoScreenState extends State<BasicInfoScreen> {
         age: age,
         gender: _gender,
         skinTone: state.user.skinTone,
+        heightCm: height,
+        weightKg: weight,
       ),
     );
     Navigator.pushNamed(context, Routes.selfieIntro);
@@ -97,6 +114,28 @@ class _BasicInfoScreenState extends State<BasicInfoScreen> {
                       controller: _age,
                       hint: '21',
                       keyboardType: TextInputType.number,
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: AppTextField(
+                            label: 'Height (cm)',
+                            controller: _height,
+                            hint: '170',
+                            keyboardType: TextInputType.number,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: AppTextField(
+                            label: 'Weight (kg)',
+                            controller: _weight,
+                            hint: '60',
+                            keyboardType: TextInputType.number,
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 16),
                     Text(

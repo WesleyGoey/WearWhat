@@ -6,7 +6,8 @@ enum ClothingCategory {
   bottom('Bottom'),
   outer('Outer'),
   shoes('Shoes'),
-  hat('Hat');
+  hat('Hat'),
+  accessory('Accessories');
 
 
   const ClothingCategory(this.label);
@@ -41,7 +42,13 @@ enum ClothingSubtype {
   // Topi (Hat)
   cap('Cap', ClothingCategory.hat),
   beanie('Beanie', ClothingCategory.hat),
-  bucketHat('Bucket Hat', ClothingCategory.hat);
+  bucketHat('Bucket Hat', ClothingCategory.hat),
+  // Aksesoris
+  bag('Bag', ClothingCategory.accessory),
+  watch('Watch', ClothingCategory.accessory),
+  belt('Belt', ClothingCategory.accessory),
+  glasses('Glasses', ClothingCategory.accessory),
+  jewelry('Jewelry', ClothingCategory.accessory);
 
 
   const ClothingSubtype(this.label, this.category);
@@ -61,6 +68,7 @@ enum ClothingSubtype {
     ClothingCategory.outer => jacket,
     ClothingCategory.shoes => sneakers,
     ClothingCategory.hat => cap,
+    ClothingCategory.accessory => bag,
   };
 
 
@@ -220,6 +228,8 @@ class UserProfile {
     this.age = 0,
     this.gender = Gender.male,
     this.skinTone = 2,
+    this.heightCm = 0,
+    this.weightKg = 0,
   });
 
 
@@ -230,6 +240,10 @@ class UserProfile {
 
   /// Index ke [skinTones].
   int skinTone;
+
+  /// Tinggi badan (cm) dan berat badan (kg). 0 = belum diisi.
+  int heightCm;
+  int weightKg;
 }
 
 

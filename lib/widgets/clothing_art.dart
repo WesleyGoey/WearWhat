@@ -58,7 +58,8 @@ class ClothingArt extends StatelessWidget {
   }
 }
 
-/// Outfit disusun vertikal: topi, atasan/outer, bawahan, sepatu.
+/// Outfit disusun vertikal: topi & aksesoris, atasan & outer berdampingan,
+/// bawahan, sepatu.
 class OutfitArt extends StatelessWidget {
   const OutfitArt({
     super.key,
@@ -77,17 +78,35 @@ class OutfitArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hat = _find(ClothingCategory.hat);
-    final top = _find(ClothingCategory.outer) ?? _find(ClothingCategory.top);
+    final accessory = _find(ClothingCategory.accessory);
+    final top = _find(ClothingCategory.top);
+    final outer = _find(ClothingCategory.outer);
     final bottom = _find(ClothingCategory.bottom);
     final shoes = _find(ClothingCategory.shoes);
     final h = height;
+    // Outer diletakkan di samping atasan supaya tidak saling menumpuk.
+    final upper = [top, outer].whereType<ClothingItem>().toList();
+    final upperSize = upper.length > 1 ? h * .27 : h * .31;
+    final head = [hat, accessory].whereType<ClothingItem>().toList();
     Widget content = SizedBox(
       height: h,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          if (hat != null) ItemImage(item: hat, size: h * .19),
-          if (top != null) ItemImage(item: top, size: h * .31),
+          if (head.isNotEmpty)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final i in head) ItemImage(item: i, size: h * .17),
+              ],
+            ),
+          if (upper.isNotEmpty)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final i in upper) ItemImage(item: i, size: upperSize),
+              ],
+            ),
           if (bottom != null) ItemImage(item: bottom, size: h * .31),
           if (shoes != null)
             if (shoes.photoUrl != null)
@@ -589,6 +608,25 @@ class _ClothingPainter extends CustomPainter {
           ..quadraticBezierTo(.50, .76, .08, .70)
           ..lineTo(.24, .56)
           ..close();
+      case ClothingSubtype.bag:
+        p.addRRect(RRect.fromLTRBR(.20, .40, .80, .84, const Radius.circular(.06)));
+      case ClothingSubtype.watch:
+        p
+          ..addRRect(RRect.fromLTRBR(.40, .10, .60, .90, const Radius.circular(.04)))
+          ..addOval(Rect.fromCircle(center: const Offset(.50, .50), radius: .19));
+      case ClothingSubtype.belt:
+        p.addRRect(RRect.fromLTRBR(.04, .44, .96, .57, const Radius.circular(.02)));
+      case ClothingSubtype.glasses:
+        p
+          ..addOval(const Rect.fromLTRB(.08, .38, .44, .64))
+          ..addOval(const Rect.fromLTRB(.56, .38, .92, .64))
+          ..addRect(const Rect.fromLTRB(.43, .45, .57, .49));
+      case ClothingSubtype.jewelry:
+        p
+          ..fillType = PathFillType.evenOdd
+          ..addOval(const Rect.fromLTRB(.22, .18, .78, .74))
+          ..addOval(const Rect.fromLTRB(.30, .26, .70, .66))
+          ..addOval(Rect.fromCircle(center: const Offset(.50, .78), radius: .08));
     }
     return p;
   }
@@ -607,7 +645,8 @@ class _ClothingPainter extends CustomPainter {
     } else if (st.category == ClothingCategory.bottom) {
       canvas.drawRect(const Rect.fromLTRB(.54, 0, 1, 1), shadowFill);
       canvas.drawRect(const Rect.fromLTRB(.26, .12, .42, .60), highlightFill);
-    } else if (st.category == ClothingCategory.hat) {
+    } else if (st.category == ClothingCategory.hat ||
+        st.category == ClothingCategory.accessory) {
       canvas.drawRect(const Rect.fromLTRB(.54, 0, 1, 1), shadowFill);
     }
   }
@@ -1003,6 +1042,36 @@ class _ClothingPainter extends CustomPainter {
           const Offset(.76, .56),
           detail,
         );
+      case ClothingSubtype.bag:
+        // Tali pegangan & tutup tas
+        canvas.drawArc(
+          const Rect.fromLTRB(.34, .20, .66, .58),
+          3.14159,
+          3.14159,
+          false,
+          outline,
+        );
+        canvas.drawLine(const Offset(.20, .54), const Offset(.80, .54), detail);
+        canvas.drawCircle(const Offset(.50, .58), .025, accentFill);
+      case ClothingSubtype.watch:
+        // Kaca jam & jarum
+        canvas.drawCircle(const Offset(.50, .50), .14, detail);
+        canvas.drawLine(const Offset(.50, .50), const Offset(.50, .40), outline);
+        canvas.drawLine(const Offset(.50, .50), const Offset(.57, .53), outline);
+      case ClothingSubtype.belt:
+        // Gesper & lubang ikat pinggang
+        canvas.drawRect(const Rect.fromLTRB(.62, .40, .76, .61), outline);
+        canvas.drawLine(const Offset(.66, .505), const Offset(.80, .505), outline);
+        for (final x in [.84, .89]) {
+          canvas.drawCircle(Offset(x, .505), .012, accentFill);
+        }
+      case ClothingSubtype.glasses:
+        // Gagang kacamata
+        canvas.drawLine(const Offset(.08, .46), const Offset(.02, .42), outline);
+        canvas.drawLine(const Offset(.92, .46), const Offset(.98, .42), outline);
+      case ClothingSubtype.jewelry:
+        // Kilau permata
+        canvas.drawCircle(const Offset(.50, .78), .03, accentFill);
     }
   }
 

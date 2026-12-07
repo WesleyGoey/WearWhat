@@ -316,6 +316,21 @@ class _AddClothesReviewScreenState extends State<AddClothesReviewScreen> {
       title = 'Tag it yourself';
       subtitle =
           'GEMINI_API_KEY not set — pick category, colour, and season below.';
+    } else if (_aiCategory != null &&
+        (_category != _aiCategory ||
+            (_subtype?.label ?? _category.label) != _aiLabel)) {
+      // User mengganti hasil AI: jangan tampilkan lagi "AI DETECTED".
+      icon = Icons.edit_outlined;
+      eyebrow = 'CHANGED BY YOU';
+      title = _subtype?.label ?? _category.label;
+      final pct = _confidence == null
+          ? ''
+          : ' (${(_confidence! * 100).round()}%)';
+      subtitle = 'AI suggested $_aiLabel$pct. Your choice will be saved.';
+      if (_category != _aiCategory) {
+        subtitle = '$subtitle\nTap Re-detect to cut out this '
+            '${_category.label.toLowerCase()} from the photo.';
+      }
     } else if (_confidence != null && _confidence! < 0.6) {
       icon = Icons.help_outline;
       eyebrow = 'LOW CONFIDENCE · ${(_confidence! * 100).round()}%';
@@ -336,10 +351,6 @@ class _AddClothesReviewScreenState extends State<AddClothesReviewScreen> {
       eyebrow = 'MANUAL TAG';
       title = 'Tag it yourself';
       subtitle = 'Pick the category, colour, and season below.';
-    }
-    if (_aiCategory != null && _category != _aiCategory && !_analyzing) {
-      subtitle =
-          '$subtitle\nYou changed the category. Tap Re-detect to cut out this item.';
     }
 
     return Container(

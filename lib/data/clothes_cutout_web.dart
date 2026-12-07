@@ -23,6 +23,7 @@ Future<Uint8List?> cutoutGarment(
     ClothingCategory.bottom => 'Pants,Skirt',
     ClothingCategory.shoes => 'Left-shoe,Right-shoe',
     ClothingCategory.hat => 'Hat',
+    ClothingCategory.accessory => 'Bag,Sunglasses,Belt,Scarf',
   };
   try {
     // Pemakaian pertama mengunduh model, jadi batas waktunya longgar.

@@ -84,7 +84,14 @@ class _SkinToneScreenState extends State<SkinToneScreen> {
     final state = AppState.instance;
     final u = state.user;
     state.updateUser(
-      UserProfile(name: u.name, age: u.age, gender: u.gender, skinTone: _tone),
+      UserProfile(
+        name: u.name,
+        age: u.age,
+        gender: u.gender,
+        skinTone: _tone,
+        heightCm: u.heightCm,
+        weightKg: u.weightKg,
+      ),
     );
     state.finishOnboarding();
     Navigator.pushNamedAndRemoveUntil(context, Routes.main, (_) => false);

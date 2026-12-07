@@ -1,3 +1,5 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 import 'auth_service.dart';
 import 'mappers.dart';
 import 'models.dart';
@@ -17,6 +19,21 @@ class ProfileRepository {
     return row == null ? null : profileFromRow(row);
   }
 
-  static Future<void> save(UserProfile u) =>
-      supabase.from('profiles').upsert(profileToRow(AuthService.userId, u));
+  static Future<void> save(UserProfile u) async {
+    final row = profileToRow(AuthService.userId, u);
+    try {
+      await supabase.from('profiles').upsert(row);
+    } on PostgrestException catch (e) {
+      // DB lama belum punya kolom tinggi/berat: simpan sisanya dulu.
+      final msg = e.message.toLowerCase();
+      final missing = e.code == 'PGRST204' ||
+          e.code == '42703' ||
+          msg.contains('height_cm') ||
+          msg.contains('weight_kg');
+      if (!missing) rethrow;
+      await supabase
+          .from('profiles')
+          .upsert(row..remove('height_cm')..remove('weight_kg'));
+    }
+  }
 }
