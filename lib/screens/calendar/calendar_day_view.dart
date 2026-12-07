@@ -6,9 +6,55 @@ import '../../data/app_state.dart';
 import '../../data/models.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/chips.dart';
 import '../../widgets/clothing_art.dart';
 import '../../widgets/frames.dart';
 import 'choose_outfit_sheet.dart';
+
+/// Sheet pilih aktivitas untuk satu hari; "Clear" menghapus aktivitas.
+Future<void> _showActivitySheet(BuildContext context, DateTime date) {
+  return showModalBottomSheet(
+    context: context,
+    builder: (sheetContext) {
+      final current = AppState.instance.activityOn(date);
+      void choose(DayActivity? a) {
+        AppState.instance.setActivity(date, a);
+        Navigator.pop(sheetContext);
+      }
+
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Activity on ${fmtDay(date)}', style: AppText.display(24)),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final a in DayActivity.values)
+                    PillChip(
+                      label: a.label,
+                      selected: a == current,
+                      onTap: () => choose(a),
+                    ),
+                  PillChip(
+                    label: 'Clear',
+                    selected: false,
+                    onTap: () => choose(null),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
 
 
 /// Tampilan Day: strip 1 minggu, ringkasan, kartu outfit (swipe) atau kosong.
@@ -112,8 +158,45 @@ class _CalendarDayViewState extends State<CalendarDayView> {
           ),
         ),
         const SizedBox(height: 14),
+        _activityRow(date),
+        const SizedBox(height: 14),
         Expanded(child: outfits.isEmpty ? _empty() : _cards(outfits)),
       ],
+    );
+  }
+
+  Widget _activityRow(DateTime date) {
+    final activity = AppState.instance.activityOn(date);
+    return InkWell(
+      onTap: () => _showActivitySheet(context, date),
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColors.bgElevated,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.borderSubtle),
+        ),
+        child: Row(
+          children: [
+            Text('Activity', style: AppText.body(13, weight: FontWeight.w600)),
+            const Spacer(),
+            if (activity == null)
+              Text(
+                'Set activity',
+                style: AppText.body(13, color: AppColors.textTertiary),
+              )
+            else
+              InfoChip(label: activity.label, highlight: true),
+            const SizedBox(width: 6),
+            const Icon(
+              Icons.chevron_right,
+              color: AppColors.textTertiary,
+              size: 18,
+            ),
+          ],
+        ),
+      ),
     );
   }
 

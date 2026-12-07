@@ -42,6 +42,7 @@ class _AddOutfitScreenState extends State<AddOutfitScreen> {
   String _lastRequest = '';
   Outfit? _editing;
   DateTime? _date;
+  DayActivity? _activity;
   bool _loaded = false;
   bool _generating = false;
 
@@ -64,6 +65,7 @@ class _AddOutfitScreenState extends State<AddOutfitScreen> {
     final args = ModalRoute.of(context)?.settings.arguments;
     if (args is Map) {
       _date = args['date'] as DateTime?;
+      if (_date != null) _activity = _state.activityOn(dateOnly(_date!));
       final id = args['outfitId'] as String?;
       _editing = id == null ? null : _state.outfitOrNull(id);
       if (_editing != null) _selected.addAll(_editing!.items);
@@ -77,6 +79,18 @@ class _AddOutfitScreenState extends State<AddOutfitScreen> {
     super.dispose();
   }
 
+
+  /// Cuaca hanya berlaku untuk hari ini (aplikasi belum punya prakiraan).
+  bool get _isToday =>
+      _date == null || dateOnly(_date!) == dateOnly(DateTime.now());
+
+  void _setActivity(DayActivity a) {
+    setState(() => _activity = _activity == a ? null : a);
+    // Tapping the selected chip again only cancels it for this request.
+    if (_date != null && _activity == a) {
+      _state.setActivity(dateOnly(_date!), a);
+    }
+  }
 
   List<ClothingItem> get _selectedItems => [
     for (final c in ClothingCategory.values)
@@ -103,9 +117,10 @@ class _AddOutfitScreenState extends State<AddOutfitScreen> {
         final suggestion = await _ai.suggestOutfit(
           wardrobe: _state.items,
           user: _state.user,
-          weather: _state.weather,
+          weather: _isToday ? _state.weather : null,
           request: request,
           avoid: _history,
+          activity: _activity,
         );
         if (!mounted) return;
         setState(() {
@@ -225,6 +240,19 @@ class _AddOutfitScreenState extends State<AddOutfitScreen> {
                     loading: _generating,
                     onSend: _generate,
                   ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final a in DayActivity.values)
+                        PillChip(
+                          label: a.label,
+                          selected: _activity == a,
+                          onTap: () => _setActivity(a),
+                        ),
+                    ],
+                  ),
                   const SizedBox(height: 8),
                   ListenableBuilder(
                     listenable: _state,
@@ -244,6 +272,11 @@ class _AddOutfitScreenState extends State<AddOutfitScreen> {
                       );
                     },
                   ),
+                  if (!_isToday)
+                    Text(
+                      "Weather isn't used for other days yet.",
+                      style: AppText.body(11, color: AppColors.textTertiary),
+                    ),
                   if (_aiMessage != null) ...[
                     const SizedBox(height: 10),
                     Row(
@@ -342,9 +375,12 @@ class _AddOutfitScreenState extends State<AddOutfitScreen> {
                         onPressed: _generating ? null : _generate,
                       ),
                       const SizedBox(width: 12),
-                      Text(
-                        'or edit manually below',
-                        style: AppText.body(12, color: AppColors.textTertiary),
+                      Flexible(
+                        child: Text(
+                          'or edit manually below',
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.body(12, color: AppColors.textTertiary),
+                        ),
                       ),
                     ],
                   ),

@@ -261,4 +261,68 @@ void main() {
       expect(parse({'undertone': 42}), 'neutral');
     },
   );
+
+  test('DayActivity.tryParse is case-insensitive and null-safe', () {
+    expect(DayActivity.tryParse('gym'), DayActivity.gym);
+    expect(DayActivity.tryParse(' Work '), DayActivity.work);
+    expect(DayActivity.tryParse('GYM'), DayActivity.gym);
+    expect(DayActivity.tryParse(null), isNull);
+    expect(DayActivity.tryParse('xyz'), isNull);
+  });
+
+  test('AiService.suggestOutfit adds the day activity to the prompt only when given', () async {
+    Future<String?> capturePrompt(DayActivity? activity) async {
+      String? captured;
+      final client = MockClient((request) async {
+        final reqJson = jsonDecode(request.body) as Map<String, dynamic>;
+        final parts = ((reqJson['contents'] as List).first
+                as Map<String, dynamic>)['parts'] as List;
+        captured = (parts.first as Map<String, dynamic>)['text'] as String?;
+        return http.Response(
+          jsonEncode({
+            'candidates': [
+              {
+                'content': {
+                  'parts': [
+                    {
+                      'text': jsonEncode({
+                        'topId': 'item-top',
+                        'bottomId': 'item-bottom',
+                        'message': 'ok',
+                      }),
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+          200,
+        );
+      });
+      final service = AiService(client: client, apiKey: 'test-key');
+      await service.suggestOutfit(
+        wardrobe: [
+          ClothingItem(
+            id: 'item-top',
+            category: ClothingCategory.top,
+            color: const Color(0xFFF7F5F0),
+          ),
+          ClothingItem(
+            id: 'item-bottom',
+            category: ClothingCategory.bottom,
+            color: const Color(0xFF243656),
+          ),
+        ],
+        user: UserProfile(name: 'Sean', age: 21, skinTone: 3),
+        activity: activity,
+      );
+      return captured;
+    }
+
+    final withGym = await capturePrompt(DayActivity.gym);
+    expect(withGym, contains('Day activity: Gym'));
+
+    final withoutActivity = await capturePrompt(null);
+    expect(withoutActivity, isNot(contains('Day activity')));
+  });
 }

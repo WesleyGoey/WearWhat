@@ -61,11 +61,21 @@ create table if not exists public.plans (
 );
 
 
+-- 4b. Aktivitas harian per tanggal (Class, Work, Gym, ...). Satu per hari.
+create table if not exists public.day_activities (
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  date date not null,
+  activity text not null,
+  primary key (user_id, date)
+);
+
+
 -- 5. RLS: tiap user hanya bisa membaca dan mengubah datanya sendiri.
 alter table public.profiles enable row level security;
 alter table public.clothing_items enable row level security;
 alter table public.outfits enable row level security;
 alter table public.plans enable row level security;
+alter table public.day_activities enable row level security;
 
 
 drop policy if exists "own profile" on public.profiles;
@@ -88,6 +98,12 @@ create policy "own outfits" on public.outfits
 
 drop policy if exists "own plans" on public.plans;
 create policy "own plans" on public.plans
+  for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+
+drop policy if exists "own day activities" on public.day_activities;
+create policy "own day activities" on public.day_activities
   for all to authenticated
   using (user_id = auth.uid()) with check (user_id = auth.uid());
 

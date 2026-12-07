@@ -27,6 +27,7 @@ class AppState extends ChangeNotifier {
   final List<ClothingItem> items = [];
   final List<Outfit> outfits = [];
   final Map<DateTime, List<String>> plans = {};
+  final Map<DateTime, DayActivity> activities = {};
   UserProfile user = UserProfile();
 
 
@@ -113,6 +114,7 @@ class AppState extends ChangeNotifier {
       WardrobeRepository.fetchAll(),
       OutfitRepository.fetchOutfits(),
       OutfitRepository.fetchPlans(),
+      OutfitRepository.fetchActivities(),
     ]);
     items
       ..clear()
@@ -123,6 +125,9 @@ class AppState extends ChangeNotifier {
     plans
       ..clear()
       ..addAll(results[2] as Map<DateTime, List<String>>);
+    activities
+      ..clear()
+      ..addAll(results[3] as Map<DateTime, DayActivity>);
     hasProfile = profile != null && profile.name.isNotEmpty;
     user = profile ?? UserProfile();
     notifyListeners();
@@ -237,6 +242,25 @@ class AppState extends ChangeNotifier {
   }
 
 
+  DayActivity? activityOn(DateTime d) => activities[dateOnly(d)];
+
+
+  /// Atur aktivitas harian; null menghapusnya.
+  void setActivity(DateTime d, DayActivity? a) {
+    if (a == null) {
+      activities.remove(dateOnly(d));
+    } else {
+      activities[dateOnly(d)] = a;
+    }
+    notifyListeners();
+    _sync(
+      () => a == null
+          ? OutfitRepository.clearActivity(d)
+          : OutfitRepository.saveActivity(d, a),
+    );
+  }
+
+
   // Nilai sebelum Mark as Worn, untuk tombol Undo di snackbar.
   final _wornBackup =
       <String, (DateTime?, List<(ClothingItem, int, DateTime?, bool)>)>{};
@@ -313,6 +337,7 @@ class AppState extends ChangeNotifier {
     items.clear();
     outfits.clear();
     plans.clear();
+    activities.clear();
     user = UserProfile();
     hasProfile = false;
     _wornBackup.clear();

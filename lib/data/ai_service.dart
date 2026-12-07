@@ -535,6 +535,7 @@ Return strict JSON matching the schema:
     CurrentWeather? weather,
     String request = '',
     List<Set<String>> avoid = const [],
+    DayActivity? activity,
   }) async {
     _ensureConfigured();
     final available = wardrobe.where((i) => !i.cooldown).toList();
@@ -574,11 +575,28 @@ Return strict JSON matching the schema:
         ? 'no specific request — pick a great everyday look'
         : request.trim();
 
+    // Aktivitas hari itu; kosong (tanpa baris) bila user tidak menandainya.
+    final dayLine = switch (activity) {
+      null => '',
+      DayActivity.classes =>
+        '\nDay activity: Class. Smart casual, comfortable for sitting and walking.',
+      DayActivity.work =>
+        '\nDay activity: Work. Neat, office-appropriate, comfortable for a full day.',
+      DayActivity.date =>
+        '\nDay activity: Date. Stylish and attractive, yet comfortable and not overdressed.',
+      DayActivity.gym =>
+        '\nDay activity: Gym. Sporty, breathable, comfortable clothes for movement.',
+      DayActivity.formal =>
+        '\nDay activity: Formal event. Polished, formal, and well-tailored.',
+      DayActivity.casual =>
+        '\nDay activity: Casual. Relaxed, easy everyday comfort.',
+    };
+
     final prompt = '''
 You are the personal AI wardrobe stylist for WearWhat.
 User profile: ${user.gender.label}$ageNote, skin tone ${tone.name} (${_colorHex(tone.color)}), $paletteLine Prioritise garment colours that flatter this skin tone.
 Current weather: $weatherLine
-User request: $requestText
+User request: $requestText$dayLine
 
 Styling rules:
 - Use ONLY item IDs from the available wardrobe list below. Never invent IDs.

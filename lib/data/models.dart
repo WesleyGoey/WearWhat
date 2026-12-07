@@ -144,6 +144,29 @@ enum Undertone {
 }
 
 
+/// Aktivitas yang user tandai pada satu hari di kalender (dipakai AI Stylist).
+enum DayActivity {
+  classes('Class'),
+  work('Work'),
+  date('Date'),
+  gym('Gym'),
+  formal('Formal event'),
+  casual('Casual');
+
+
+  const DayActivity(this.label);
+  final String label;
+
+
+  /// Aman untuk nilai null/tidak dikenal -> null.
+  static DayActivity? tryParse(String? raw) {
+    final normalized = raw?.trim().toLowerCase();
+    if (normalized == null || normalized.isEmpty) return null;
+    return values.where((a) => a.name.toLowerCase() == normalized).firstOrNull;
+  }
+}
+
+
 class SkinTone {
   const SkinTone(this.name, this.color);
   final String name;
