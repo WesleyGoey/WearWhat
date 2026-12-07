@@ -170,9 +170,22 @@ class WeatherService {
         );
       }
 
+      // iOS: kalau user memilih "Approximate Location", titik GPS meleset
+      // beberapa km. Minta akses presisi sementara untuk sekali baca ini.
+      try {
+        if (await Geolocator.getLocationAccuracy() ==
+            LocationAccuracyStatus.reduced) {
+          await Geolocator.requestTemporaryFullAccuracy(
+            purposeKey: 'WeatherNearby',
+          );
+        }
+      } catch (_) {
+        // Platform tanpa pengaturan ini (web/Android): lanjut dengan yang ada.
+      }
+
       final position = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.low,
+          accuracy: LocationAccuracy.high,
           timeLimit: Duration(seconds: 15),
         ),
       );

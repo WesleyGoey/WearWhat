@@ -1,7 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 
 import '../../app/routes.dart';
+import '../../data/ai_config.dart';
+import '../../data/ai_service.dart';
 import '../../data/app_state.dart';
 import '../../data/models.dart';
 import '../../theme/app_colors.dart';
@@ -22,9 +26,61 @@ class SkinToneScreen extends StatefulWidget {
 
 class _SkinToneScreenState extends State<SkinToneScreen> {
   int _tone = AppState.instance.user.skinTone;
+  bool _initialized = false;
+  bool _retake = false;
+  bool _detecting = false;
+  SkinToneAnalysis? _analysis;
+  String? _aiError;
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialized) return;
+    _initialized = true;
+    final args = ModalRoute.of(context)?.settings.arguments;
+    if (args is Map) {
+      _retake = args['retake'] == true;
+      final photo = args['photo'];
+      if (photo is Uint8List && AiConfig.isGeminiConfigured) {
+        _detect(photo);
+      }
+    }
+  }
+
+  Future<void> _detect(Uint8List photo) async {
+    setState(() {
+      _detecting = true;
+      _aiError = null;
+    });
+    try {
+      final analysis = await AiService().detectSkinTone(photo);
+      if (!mounted) return;
+      if (!analysis.faceFound) {
+        setState(() {
+          _aiError = "Couldn't see a face clearly — pick your tone manually.";
+          _detecting = false;
+        });
+      } else {
+        setState(() {
+          _tone = analysis.toneIndex;
+          _analysis = analysis;
+          _detecting = false;
+        });
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _aiError = 'AI detection failed — pick your tone manually.';
+        _detecting = false;
+      });
+    }
+  }
 
   void _finish() {
+    if (_retake) {
+      Navigator.pop(context, _tone);
+      return;
+    }
     final state = AppState.instance;
     final u = state.user;
     state.updateUser(
@@ -41,7 +97,9 @@ class _SkinToneScreenState extends State<SkinToneScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            const StepHeader(step: 3),
+            _retake
+                ? const BackHeader(title: 'Skin tone')
+                : const StepHeader(step: 3),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
@@ -74,19 +132,25 @@ class _SkinToneScreenState extends State<SkinToneScreen> {
                       border: Border.all(color: AppColors.goldDark),
                     ),
                     child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Icon(
-                          Icons.auto_awesome,
-                          color: AppColors.gold,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            'AI uses your tone to suggest colours that flatter you.',
-                            style: AppText.body(13),
+                        if (_detecting)
+                          const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: AppColors.gold,
+                            ),
+                          )
+                        else
+                          const Icon(
+                            Icons.auto_awesome,
+                            color: AppColors.gold,
+                            size: 20,
                           ),
-                        ),
+                        const SizedBox(width: 12),
+                        Expanded(child: _buildInfoContent()),
                       ],
                     ),
                   ),
@@ -95,11 +159,50 @@ class _SkinToneScreenState extends State<SkinToneScreen> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-              child: PrimaryButton(label: 'Finish Setup', onPressed: _finish),
+              child: PrimaryButton(
+                label: _retake ? 'Save skin tone' : 'Finish Setup',
+                onPressed: _finish,
+              ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildInfoContent() {
+    if (_detecting) {
+      return Text('Analyzing your selfie…', style: AppText.body(13));
+    }
+    final analysis = _analysis;
+    if (analysis != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'AI detected: ${skinTones[_tone].name} · ${analysis.undertone} undertone',
+            style: AppText.body(13, weight: FontWeight.w600),
+          ),
+          if (analysis.note.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(analysis.note, style: AppText.body(12)),
+          ],
+          if (analysis.flatteringColors.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              'Colours that suit you: ${analysis.flatteringColors.join(', ')}',
+              style: AppText.body(12, color: AppColors.goldLight),
+            ),
+          ],
+        ],
+      );
+    }
+    if (_aiError != null) {
+      return Text(_aiError!, style: AppText.body(13));
+    }
+    return Text(
+      'AI uses your tone to suggest colours that flatter you.',
+      style: AppText.body(13),
     );
   }
 }

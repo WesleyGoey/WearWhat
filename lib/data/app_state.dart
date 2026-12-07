@@ -9,6 +9,7 @@ import 'outfit_repository.dart';
 import 'profile_repository.dart';
 import 'uuid.dart';
 import 'wardrobe_repository.dart';
+import 'weather_service.dart';
 
 
 /// Dipasang di MaterialApp supaya AppState bisa menampilkan snackbar error.
@@ -39,6 +40,40 @@ class AppState extends ChangeNotifier {
 
   /// Coach-mark "Tap + to add" muncul sekali setelah onboarding.
   bool showTutorial = false;
+
+  /// Cuaca lokal terbaru (dipakai bersama oleh Home dan AI Stylist).
+  CurrentWeather? weather;
+  String? weatherError;
+  bool weatherLoading = false;
+  DateTime? weatherAt;
+
+  /// Cuaca lama (lebih dari 15 menit) dianggap basi: user mungkin sudah pindah.
+  bool get weatherStale =>
+      weather == null ||
+      weatherAt == null ||
+      DateTime.now().difference(weatherAt!) > const Duration(minutes: 15);
+
+  /// Ambil cuaca terbaru dari OpenWeather via GPS perangkat.
+  Future<void> refreshWeather() async {
+    if (weatherLoading) return;
+    weatherLoading = true;
+    weatherError = null;
+    notifyListeners();
+
+    final service = WeatherService();
+    try {
+      weather = await service.getCurrentWeather();
+      weatherAt = DateTime.now();
+    } on WeatherException catch (e) {
+      weatherError = e.message;
+    } catch (_) {
+      weatherError = 'Could not load weather.';
+    } finally {
+      service.dispose();
+      weatherLoading = false;
+      notifyListeners();
+    }
+  }
 
 
   String newId() => newUuid();

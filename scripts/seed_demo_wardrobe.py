@@ -666,7 +666,9 @@ def upload_all(out_dir: Path, email: str) -> None:
     for idx, item in enumerate(manifest, start=1):
         png_path = out_dir / item["file"]
         png_bytes = png_path.read_bytes()
-        photo_path = f"{user_id}/{item['id']}.png"
+        # Scope deterministic UUID per user_id so seeding multiple demo accounts never collides on primary key.
+        item_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"{user_id}:{item['id']}"))
+        photo_path = f"{user_id}/{item_id}.png"
 
         # 2. Upload PNG to private 'clothes' bucket
         st_status, st_body = curl_http(
@@ -688,7 +690,7 @@ def upload_all(out_dir: Path, email: str) -> None:
         # 3. Upsert clothing_items row
         def build_row(legacy: bool) -> dict[str, Any]:
             base = {
-                "id": item["id"],
+                "id": item_id,
                 "user_id": user_id,
                 "category": item["category"],
                 "color": item["color"],

@@ -168,182 +168,169 @@ class _WeatherCard extends StatefulWidget {
 }
 
 class _WeatherCardState extends State<_WeatherCard> {
-  final _weatherService = WeatherService();
-  CurrentWeather? _weather;
-  String? _error;
-  bool _isLoading = true;
-
   @override
   void initState() {
     super.initState();
-    _loadWeather();
-  }
-
-  @override
-  void dispose() {
-    _weatherService.dispose();
-    super.dispose();
-  }
-
-  Future<void> _loadWeather() async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
-    try {
-      final weather = await _weatherService.getCurrentWeather();
-      if (!mounted) return;
-      setState(() {
-        _weather = weather;
-        _isLoading = false;
-      });
-    } on WeatherException catch (error) {
-      if (!mounted) return;
-      setState(() {
-        _error = error.message;
-        _isLoading = false;
-      });
+    final s = AppState.instance;
+    if (s.weatherStale && !s.weatherLoading) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => s.refreshWeather());
     }
   }
 
+  Future<void> _loadWeather() => AppState.instance.refreshWeather();
+
   @override
   Widget build(BuildContext context) {
-    final weather = _weather;
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.bgSurface.withValues(alpha: .85),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.goldDark),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text("TODAY'S WEATHER", style: AppText.eyebrow),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: AppColors.gold),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      weather == null
-                          ? Icons.wb_sunny_outlined
-                          : _weatherIcon(weather.condition),
-                      size: 12,
-                      color: AppColors.goldLight,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      _isLoading
-                          ? 'Loading'
-                          : weather == null
-                          ? 'No data'
-                          : 'Feels ${weather.feelsLike.round()}°',
-                      style: AppText.body(
-                        11,
-                        weight: FontWeight.w600,
-                        color: AppColors.goldLight,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+    return ListenableBuilder(
+      listenable: AppState.instance,
+      builder: (context, _) {
+        final s = AppState.instance;
+        final weather = s.weather;
+        final isLoading =
+            s.weatherLoading || (weather == null && s.weatherError == null);
+        return Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.bgSurface.withValues(alpha: .85),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.goldDark),
           ),
-          const SizedBox(height: 8),
-          Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                weather == null
-                    ? _isLoading
-                          ? Icons.location_searching
-                          : Icons.location_off_outlined
-                    : _weatherIcon(weather.condition),
-                color: AppColors.gold,
-                size: 34,
+              Row(
+                children: [
+                  Text("TODAY'S WEATHER", style: AppText.eyebrow),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: AppColors.gold),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          weather == null
+                              ? Icons.wb_sunny_outlined
+                              : _weatherIcon(weather.condition),
+                          size: 12,
+                          color: AppColors.goldLight,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          isLoading
+                              ? 'Loading'
+                              : weather == null
+                              ? 'No data'
+                              : 'Feels ${weather.feelsLike.round()}°',
+                          style: AppText.body(
+                            11,
+                            weight: FontWeight.w600,
+                            color: AppColors.goldLight,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 12),
-              if (weather != null) ...[
-                Text(
-                  '${weather.temperature.round()}°',
-                  style: AppText.display(32),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        weather.description,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppText.body(14, weight: FontWeight.w600),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Icon(
+                    weather == null
+                        ? isLoading
+                              ? Icons.location_searching
+                              : Icons.location_off_outlined
+                        : _weatherIcon(weather.condition),
+                    color: AppColors.gold,
+                    size: 34,
+                  ),
+                  const SizedBox(width: 12),
+                  if (weather != null) ...[
+                    Text(
+                      '${weather.temperature.round()}°',
+                      style: AppText.display(32),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            weather.description,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.body(14, weight: FontWeight.w600),
+                          ),
+                          Text(
+                            weather.city,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppText.body(
+                              12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ],
                       ),
-                      Text(
-                        weather.city,
-                        maxLines: 1,
+                    ),
+                  ] else ...[
+                    Expanded(
+                      child: Text(
+                        isLoading
+                            ? 'Finding your local weather...'
+                            : (s.weatherError ?? 'No weather data'),
+                        maxLines: isLoading ? 1 : 3,
                         overflow: TextOverflow.ellipsis,
                         style: AppText.body(
                           12,
                           color: AppColors.textSecondary,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-              ] else ...[
-                Expanded(
-                  child: Text(
-                    _isLoading ? 'Finding your local weather...' : _error!,
-                    maxLines: _isLoading ? 1 : 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.body(
-                      12,
-                      color: AppColors.textSecondary,
                     ),
+                  ],
+                ],
+              ),
+              if (weather != null) ...[
+                const Divider(color: AppColors.borderSubtle, height: 20),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.auto_awesome,
+                      size: 14,
+                      color: AppColors.gold,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        _weatherAdvice(weather),
+                        style: AppText.body(12),
+                      ),
+                    ),
+                  ],
+                ),
+              ] else if (!isLoading) ...[
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: _loadWeather,
+                    icon: const Icon(Icons.refresh, size: 16),
+                    label: const Text('Try again'),
+                    style: TextButton.styleFrom(foregroundColor: AppColors.gold),
                   ),
                 ),
               ],
             ],
           ),
-          if (weather != null) ...[
-            const Divider(color: AppColors.borderSubtle, height: 20),
-            Row(
-              children: [
-                const Icon(Icons.auto_awesome, size: 14, color: AppColors.gold),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    _weatherAdvice(weather),
-                    style: AppText.body(12),
-                  ),
-                ),
-              ],
-            ),
-          ] else if (!_isLoading) ...[
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: _loadWeather,
-                icon: const Icon(Icons.refresh, size: 16),
-                label: const Text('Try again'),
-                style: TextButton.styleFrom(foregroundColor: AppColors.gold),
-              ),
-            ),
-          ],
-        ],
-      ),
+        );
+      },
     );
   }
 
